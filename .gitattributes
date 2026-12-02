@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.bat   text eol=crlf
+*.sh    text eol=lf
+*.py    text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+
+*.png   binary
+*.jpg   binary
+*.webp  binary
+*.pdf   binary
+*.pptx  binary
+*.xlsx  binary
+*.zip   binary

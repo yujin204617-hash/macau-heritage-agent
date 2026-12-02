@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>澳遗智游 · 澳门文化遗产智能体</title>
+<meta name="description" content="一个能溯源、双视角、可离线的澳门文化遗产智能体" />
+<link rel="stylesheet" href="/static/vendor/leaflet.css" />
+<link rel="stylesheet" href="/static/styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f4e79'/%3E%3Cpath d='M32 14c9 9 9 27 0 36-9-9-9-27 0-36z' fill='none' stroke='%23f7f3ea' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c9a227'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="app">
+  <!-- ───────────────────────── 侧栏 ───────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="10" fill="#1f4e79"/>
+        <path d="M32 12c10 10 10 30 0 40-10-10-10-30 0-40z" fill="none" stroke="#f7f3ea" stroke-width="2.4"/>
+        <path d="M12 32c10-10 30-10 40 0-10 10-30 10-40 0z" fill="none" stroke="#f7f3ea" stroke-width="2.4" opacity=".55"/>
+        <circle cx="32" cy="32" r="5.5" fill="#c9a227"/>
+      </svg>
+      <div class="brand-text">
+        <strong>澳遗智游</strong>
+        <span>MACAU HERITAGE AI</span>
+      </div>
+    </div>
+
+    <button class="btn-new" id="newChat">
+      <span class="plus">＋</span> <span data-i18n="new_chat">新对话</span>
+    </button>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="chat"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 3V5z"/></svg></i><span data-i18n="nav_chat">对话</span><em>问小澳</em></button>
+      <button class="nav-item" data-view="explore"><i><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/></svg></i><span data-i18n="nav_explore">遗产图谱</span><em data-i18n="em_sites">38 处</em></button>
+      <button class="nav-item" data-view="map"><i><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></i><span data-i18n="nav_map">地图</span><em data-i18n="em_map">定位</em></button>
+      <button class="nav-item" data-view="route"><i><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7.2 19h5.3a4 4 0 0 0 0-8H9.5a4 4 0 0 1 0-8h7.3"/></svg></i><span data-i18n="nav_route">路线规划</span><em data-i18n="em_route">半日–两日</em></button>
+      <button class="nav-item" data-view="issues"><i><svg viewBox="0 0 24 24"><path d="M12 4v16M6.5 20h11M3 9.5h18"/><path d="M3 9.5 1 14a3.2 3.2 0 0 0 6 0zM21 9.5 23 14a3.2 3.2 0 0 1-6 0z"/></svg></i><span data-i18n="nav_issues">保护议题</span><em data-i18n="em_issues">争议</em></button>
+      <button class="nav-item" data-view="about"><i><svg viewBox="0 0 24 24"><path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><path d="M12 8.6v5.2"/><circle cx="12" cy="16.6" r=".9" fill="currentColor"/></svg></i><span data-i18n="nav_about">关于本项目</span><em data-i18n="em_about">答辩</em></button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="kb-line">
+        <span class="dot" id="kbDot"></span>
+        <span id="kbStat">正在加载知识库…</span>
+      </div>
+      <button class="link-btn" id="openSettings" data-i18n="settings">模型设置</button>
+      <div class="foot-note" data-i18n="foot">本地运行 · 数据不出本机</div>
+    </div>
+  </aside>
+
+  <!-- ───────────────────────── 主区 ───────────────────────── -->
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="icon-btn only-mobile" id="toggleSide">☰</button>
+        <span class="crumb" id="crumb">对话 · 问小澳</span>
+      </div>
+      <div class="top-right">
+        <select class="lang-select" id="langSel" title="回答语言 / Answer language">
+          <option value="zh">中文</option>
+          <option value="en">English</option>
+          <option value="pt">Português</option>
+        </select>
+        <span class="pill" id="enginePill"><span class="dot"></span> 本地知识库</span>
+        <button class="icon-btn" id="openSettings2" title="模型设置">⚙</button>
+      </div>
+    </header>
+
+    <!-- 对话 -->
+    <section class="view active" id="view-chat">
+      <div class="chat-scroll" id="chatScroll">
+        <div class="welcome" id="welcome">
+          <div class="hero-pattern" aria-hidden="true"></div>
+          <p class="eyebrow">澳门 · 世界文化遗产</p>
+          <h1>一座城的记忆，<br/>一位懂它的向导。</h1>
+          <p class="hero-sub">
+            我讲的不只是「哪里好看」。每一处遗产，我会同时告诉你它的<strong>来路</strong>、
+            它正承受的<strong>压力</strong>，以及你能做的那一点点事。
+          </p>
+
+          <div class="cards">
+            <button class="cap-card" data-prompt="我在妈阁庙，怎么去大三巴？">
+              <span class="cap-icon">⇢</span>
+              <strong>告诉我你在哪</strong>
+              <small>算距离、给走法、标顺路的点</small>
+            </button>
+            <button class="cap-card" data-prompt="详细讲讲大三巴">
+              <span class="cap-icon">◍</span>
+              <strong>读一处深度档案</strong>
+              <small>细节、历史、传说与史实</small>
+            </button>
+            <button class="cap-card" data-prompt="澳门有哪些非物质文化遗产？">
+              <span class="cap-icon">✿</span>
+              <strong>找到活着的非遗</strong>
+              <small>粤剧、凉茶、木雕、土生菜</small>
+            </button>
+            <button class="cap-card" data-prompt="哪里人少一点？">
+              <span class="cap-icon">⚖</span>
+              <strong>冷热交替地逛</strong>
+              <small>人流地图与错峰建议</small>
+            </button>
+          </div>
+
+          <div class="chips" id="quickChips">
+            <span class="chips-label">试着问：</span>
+            <button class="chip" data-prompt="从关闸到议事亭前地怎么走？">关闸怎么进城</button>
+            <button class="chip" data-prompt="十月初五日街有什么故事？">冷门老街的故事</button>
+            <button class="chip" data-prompt="在澳门要注意什么规矩？">本地规矩</button>
+            <button class="chip" data-prompt="哪里人少一点？">哪里人少</button>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat"><b>1.23</b><span>km² 历史城区</span></div>
+            <div class="stat"><b>8 + 22</b><span>广场前地 + 被评定建筑</span></div>
+            <div class="stat"><b>98</b><span>项非遗清单</span></div>
+            <div class="stat"><b>4,007<span class="unit">万</span></b><span>2025 年入境旅客</span></div>
+          </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+      </div>
+
+      <div class="composer-wrap">
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="问点什么……比如：大三巴为什么刻着汉字？" autocomplete="off"></textarea>
+          <button type="submit" class="send" id="send" title="发送">↑</button>
+        </form>
+        <div class="composer-hint">
+          <span id="engineHint">回答基于本地知识库，标注来源；不确定时会直说。</span>
+          <span class="hint-right">Enter 发送 · Shift+Enter 换行</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 遗产图谱 -->
+    <section class="view" id="view-explore">
+      <div class="view-head">
+        <h2>遗产图谱</h2>
+        <p>澳门历史城区：8 个广场前地 + 22 处被评定的不动产。点开一张卡，看它的看点与保护现状。</p>
+      </div>
+      <div class="filters" id="siteFilters"></div>
+      <div class="grid" id="siteGrid"></div>
+    </section>
+
+    <!-- 地图 -->
+    <section class="view" id="view-map">
+      <div class="view-head">
+        <h2>地图</h2>
+        <p>卫星 / 矢量地图随时切换（高德、Esri、离线示意）。红点是热区、绿点是冷区，点标记看看点与人流；问过路之后，路线会画在这里。</p>
+      </div>
+      <div class="map-toolbar">
+        <div class="seg" id="mapFilter">
+          <button class="on" data-v="all">全部</button>
+          <button data-v="hot">热区</button>
+          <button data-v="cold">冷区</button>
+        </div>
+        <button class="btn-ghost" id="ichToggle">非遗点</button>
+        <button class="btn-ghost" id="fitMap">回到全城</button>
+        <span class="map-note" id="mapNote">问一句「我在妈阁庙，怎么去大三巴」，这里会出现路线</span>
+      </div>
+      <div id="map"></div>
+    </section>
+
+    <!-- 路线 -->
+    <section class="view" id="view-route">
+      <div class="view-head">
+        <h2>路线规划</h2>
+      </div>
+      <div class="route-panel">
+        <div class="field">
+          <label>主题</label>
+          <div class="seg" id="themeSeg">
+            <button class="on" data-v="世遗精华">世遗精华</button>
+            <button data-v="美食寻味">美食寻味</button>
+            <button data-v="非遗体验">非遗体验</button>
+            <button data-v="摄影漫步">摄影漫步</button>
+            <button data-v="亲子半日">亲子半日</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>时长</label>
+            <div class="seg" id="daysSeg">
+              <button data-v="0.5">半日</button>
+              <button class="on" data-v="1">一日</button>
+              <button data-v="2">两日</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>节奏</label>
+            <div class="seg" id="paceSeg">
+              <button data-v="轻松">轻松</button>
+              <button class="on" data-v="标准">标准</button>
+              <button data-v="紧凑">紧凑</button>
+            </div>
+          </div>
+          <button class="btn-primary" id="genRoute">生成路线</button>
+        </div>
+      </div>
+      <div id="routeResult" class="route-result"></div>
+    </section>
+
+    <!-- 议题 -->
+    <section class="view" id="view-issues">
+      <div class="view-head">
+        <h2>保护议题</h2>
+        <p>把「保护与开发」的张力摊开看：事实、争议、以及可以落地的建议。</p>
+      </div>
+      <div id="issueList" class="issue-list"></div>
+    </section>
+
+    <!-- 小测 -->
+    <section class="view" id="view-quiz">
+      <div class="view-head">
+        <h2>课堂小测</h2>
+        <p>6 道题，从知识库自动生成。答完会告诉你为什么——也可以拿去和同学互动。</p>
+      </div>
+      <div id="quizList" class="quiz-list"></div>
+      <div class="quiz-foot" id="quizFoot"></div>
+    </section>
+
+    <!-- 关于 -->
+    <section class="view" id="view-about">
+      <div class="view-head">
+        <h2>关于「澳遗智游」</h2>
+        <p>课程作业《案例展示》· 文化遗产保护与旅游开发运营 · 2026.11.13</p>
+      </div>
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>一句话</h3>
+          <p>一个跑在本地、能溯源、带双视角的澳门文化遗产智能体：既服务游客，也把「保护」放进每一次回答里。</p>
+        </div>
+        <div class="about-card">
+          <h3>为什么做</h3>
+          <p>澳门历史城区核心区仅约 0.16 平方公里，却承载着每年数千万人次的旅游压力。游客拿到的是碎片攻略，管理者缺的是可解释的数据，而「保护」常常只出现在标语里。</p>
+        </div>
+      </div>
+
+      <h3 class="sec-title">技术架构</h3>
+      <div class="arch">
+        <div class="arch-col">
+          <div class="arch-box blue"><strong>前端</strong><span>HTML / CSS / 原生 JS</span><small>对话、图谱、路线、小测</small></div>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-col">
+          <div class="arch-box"><strong>后端</strong><span>Python · Starlette · Uvicorn</span><small>REST + SSE 流式输出</small></div>
+          <div class="arch-box"><strong>检索</strong><span>BM25 + 中文二元组</span><small>零依赖，段落可溯源</small></div>
+          <div class="arch-box gold"><strong>生成</strong><span>DeepSeek（可选）</span><small>不可用时自动降级</small></div>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-col">
+          <div class="arch-box paper"><strong>知识库</strong><span>景点卡 / 美食 / 非遗 / 政策 / 长文</span><small>人工策展，标注来源</small></div>
+        </div>
+      </div>
+
+      <h3 class="sec-title">三条设计原则</h3>
+      <div class="principles">
+        <div class="principle"><b>01</b><h4>宁可说不知道</h4><p>检索不到就明确说「资料没有覆盖」，不用大模型补脑补。文化遗产讲解，准确比流畅重要。</p></div>
+        <div class="principle"><b>02</b><h4>每个答案都有出处</h4><p>回答下方列出知识库来源，可展开原文。教师能核验，学生能学习如何找证据。</p></div>
+        <div class="principle"><b>03</b><h4>把保护写进产品</h4><p>不是单开一页讲保护，而是每讲一个景点，就附上它面临的风险与你该守的规矩。</p></div>
+      </div>
+
+      <h3 class="sec-title">资料来源与局限</h3>
+      <div class="about-card">
+        <p>主要来源：澳门特别行政区政府文化遗产网（wh.gov.mo）、澳门旅游局、统计暨普查局、UNESCO 世界遗产中心、公开报道。知识库为课程作业规模（约 10 万字），并非完整方志；数据以标注年份为准。</p>
+        <p class="muted">局限：未接入实时客流与预约接口；粤语/葡语提问支持有限；路线步行时间为估算值。</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 来源抽屉 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3>知识库来源</h3>
+    <button class="icon-btn" id="closeDrawer">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- 景点详情 -->
+<div class="modal-mask" id="siteMask">
+  <div class="modal site-modal" id="siteModal">
+    <button class="icon-btn modal-close" id="closeSite">✕</button>
+    <div id="siteDetail"></div>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="modal-mask" id="settingsMask">
+  <div class="modal settings-modal">
+    <button class="icon-btn modal-close" id="closeSettings">✕</button>
+    <h2>模型设置</h2>
+    <p class="muted">不填 Key 也能用：走本地资料，完全离线。填入 DeepSeek Key 后，回答由大模型组织语言，但事实仍来自本地资料。</p>
+    <label>DeepSeek API Key<input id="cfgKey" type="password" placeholder="sk-..." autocomplete="off" /></label>
+    <label>API Base<input id="cfgBase" type="text" placeholder="https://api.deepseek.com" /></label>
+    <label>模型<input id="cfgModel" type="text" placeholder="deepseek-chat" /></label>
+    <label>模式
+      <select id="cfgMode">
+        <option value="auto">自动（有 Key 用模型，无 Key 用本地）</option>
+        <option value="offline">强制离线（演示更稳）</option>
+      </select>
+    </label>
+    <label>地图底图
+      <select id="cfgMap">
+        <option value="amap-sat">卫星地图（高德，需联网）</option>
+        <option value="amap-street">矢量地图（高德街道，需联网）</option>
+        <option value="esri">Esri 卫星影像（需联网）</option>
+        <option value="schematic">离线示意底图（断网可用）</option>
+      </select>
+    </label>
+    <p class="muted" style="font-size:11px;margin:6px 0 0">实景底图需要网络；断网时会自动退回示意底图。若长期使用，建议申请高德或 Esri 的正式 Key。</p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="testKey">测试连接</button>
+      <button class="btn-ghost" id="clearKey">清除 Key</button>
+      <button class="btn-primary" id="saveSettings">保存</button>
+    </div>
+    <p class="test-result" id="testResult"></p>
+  </div>
+</div>
+
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

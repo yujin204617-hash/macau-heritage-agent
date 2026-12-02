@@ -1,0 +1,65 @@
+[
+  {
+    "label": "2025 年入境旅客总数",
+    "value": "40,069,360 人次（同比 +14.7%）",
+    "period": "2025 年全年",
+    "note": "客量已超过 2019 年水平，但结构在变：不过夜旅客占 58.7%。",
+    "source": "https://www.gcs.gov.mo/news/detail/zh-hant/N26AWC98hd"
+  },
+  {
+    "label": "不过夜旅客占比",
+    "value": "58.7%（2024 年为 54.1%）",
+    "period": "2025 年全年",
+    "note": "不过夜旅客 23,524,943 人次，同比 +24.6%；留宿旅客仅 +3.1%。「量增质降」的核心证据。",
+    "source": "https://www.gcs.gov.mo/news/detail/zh-hant/N26AWC98hd"
+  },
+  {
+    "label": "旅客平均逗留时间",
+    "value": "1.1 日（留宿旅客 2.3 日）",
+    "period": "2025 年全年",
+    "note": "2024 年为 1.2 日；停留时间缩短，直接压缩了深度体验与二次消费的空间。",
+    "source": "https://www.gcs.gov.mo/news/detail/zh-hant/N26AWC98hd"
+  },
+  {
+    "label": "内地旅客占比",
+    "value": "72.4%（29,017,164 人次）",
+    "period": "2025 年全年",
+    "note": "客源高度集中；国际旅客 2,755,474 人次，占 6.9%，多元化仍有空间。",
+    "source": "https://www.gcs.gov.mo/news/detail/zh-hant/N26AWC98hd"
+  },
+  {
+    "label": "2024 年入境旅客",
+    "value": "34,928,650 人次（同比 +23.8%）",
+    "period": "2024 年全年",
+    "note": "恢复至 2019 年约九成；2024 年不过夜旅客 18,884,882 人次，占 54.1%。",
+    "source": "https://www.gcs.gov.mo/news/detail/zh-hans/N25AUB2Zwi"
+  },
+  {
+    "label": "2024 年本地生产总值",
+    "value": "4,033 亿澳门元（实质增长 8.8%）",
+    "period": "2024 年",
+    "note": "恢复至 2019 年的 86.4%；旅游与博彩是绝对支柱，也意味着转型压力集中。",
+    "source": "https://www.dsec.gov.mo/"
+  },
+  {
+    "label": "澳门历史城区面积",
+    "value": "约 1.23 km²（核心区 0.16 km²，缓冲区 1.07 km²）",
+    "period": "2005 年列入",
+    "note": "核心区由 8 个广场空间、22 处被评定的不动产及连接街道组成。所有客流都压在这 0.16 平方公里上。",
+    "source": "https://www.wh.gov.mo/webcontent/cn/2"
+  },
+  {
+    "label": "关前荟带动人流",
+    "value": "日均逾 2 万人次，较大三巴方向进入提升约 24%",
+    "period": "2023 年",
+    "note": "参与商户增至 41 间；约 85% 受访者延长逗留、75% 增加区内消费。旧区活化的标志性数据。",
+    "source": "https://www.gov.mo/zh-hant/news/1067709/"
+  },
+  {
+    "label": "非物质文化遗产数量",
+    "value": "清单 98 项｜名录 24 项｜国家级 11 项",
+    "period": "截至 2026 年 8 月",
+    "note": "2017 年首批 15 项、2020 年增 55 项、2026 年增 28 项；国家级 11 项含粤剧、凉茶、南音、木雕神像、土生葡菜等。",
+    "source": "https://www.culturalheritage.mo/gb/detail/101789"
+  }
+]

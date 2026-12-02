@@ -1,0 +1,74 @@
+[
+  {
+    "id": "line-st-paul",
+    "title": "石头的三种读法",
+    "subtitle": "同一面墙，官方的、学者的、居民的",
+    "theme": "建筑与叙事",
+    "duration": "90 分钟",
+    "crowd": "高",
+    "stops": ["ruins-st-paul", "na-tcha-temple", "mount-fortress"],
+    "narrative": "先在大三巴正面站三分钟，只看立面：汉字、菊花、铜鸽。再绕到背后看扶壁与墓室，理解「前壁」是什么。最后上大炮台，从高处看它和整座城的关系。同一个建筑，官方讲「中西交融」，学者讲「巴洛克本土化」，居民讲「人太多」——三种读法都成立。",
+    "protection": "不攀爬、不触摸、不把香烛插进石缝；拍摄让出通道。",
+    "source": "https://www.culturalheritage.mo/gb/detail/101789"
+  },
+  {
+    "id": "line-erwanarios",
+    "title": "一条街的 100 年",
+    "subtitle": "从葡萄牙革命到街坊茶楼",
+    "theme": "冷点与社区",
+    "duration": "2 小时",
+    "crowd": "低",
+    "stops": ["rua-dos-erwanarios", "rua-da-felicidade", "san-malou"],
+    "narrative": "从十月初五日街的康真君庙开始，走到大龙凤茶楼喝一盅两件，再看福隆新街的红窗。这条线几乎没有游客，却是澳门城市史最密集的一段：革命、娼业、海味、茶楼，都在这几条街里。",
+    "protection": "这是住人的街区：降低音量、不堵骑楼口、在街坊店消费。",
+    "source": "https://www.culturalheritage.mo/gb/detail/101789"
+  },
+  {
+    "id": "line-coloane",
+    "title": "从船厂到乐园",
+    "subtitle": "工业遗产活化的争议现场",
+    "theme": "工业遗产",
+    "duration": "半日",
+    "crowd": "低",
+    "stops": ["rua-do-meio"],
+    "narrative": "路环市区走到荔枝碗船厂片区，看 X11–X15 的船坞、棚屋与新增的展馆、绳网。2024 年 12 月重开之后，这里既是历史展示，也是亲子乐园。问题在于：当船厂变成乐园，被记住的是造船，还是滑梯？",
+    "protection": "部分区域仍在活化施工，按现场指引行走；不要进入未开放船坞。",
+    "source": "https://www.gcs.gov.mo/news/detail/zh-hans/N22KPtNyOA"
+  },
+  {
+    "id": "line-macanese",
+    "title": "厨房里的澳门",
+    "subtitle": "土生菜的家庭版与餐厅版",
+    "theme": "非遗与饮食",
+    "duration": "半日",
+    "crowd": "中",
+    "stops": ["senado-square", "rua-dos-erwanarios"],
+    "narrative": "土生葡菜不是葡萄牙菜，也不是广东菜。葡国鸡、非洲鸡、免治、木糠布丁，每一道都能追到一条贸易航线。中午找一家土生菜餐厅，点一桌，再聊「家庭做法」和「餐厅做法」的差别——这就是非遗保护最真实的难题。",
+    "protection": "点菜量力而行；土生菜偏浓，先问口味再点。",
+    "source": "https://www.culturalheritage.mo/gb/detail/101789"
+  },
+  {
+    "id": "line-guia",
+    "title": "山顶与海面",
+    "subtitle": "一条视廊引发的争议",
+    "theme": "保护与城市",
+    "duration": "2 小时",
+    "crowd": "中",
+    "stops": ["guia-fortress", "st-anthony", "camoes-garden"],
+    "narrative": "从二龙喉公园上山，看灯塔、教堂壁画与炮台，再从山顶看周边的高楼。第 4/2024 号行政法规划了 11 处景观视廊，但它约束的是业主的发展权。保护的成本由谁承担？这是澳门最典型的保护争议。",
+    "protection": "教堂内禁止拍照；山顶风大，注意保暖；不攀爬炮位。",
+    "source": "https://www.gov.mo/zh-hant/news/1067709/"
+  },
+  {
+    "id": "line-ama",
+    "title": "地名、信仰与海",
+    "subtitle": "澳门为什么叫 Macau",
+    "theme": "起源与信仰",
+    "duration": "2 小时",
+    "crowd": "中高",
+    "stops": ["a-ma-temple", "lilau-square", "mandarins-house", "st-lawrence"],
+    "narrative": "从妈阁庙的山门走到洋船石，再沿亚婆井、郑家大屋、圣老楞佐堂一路向北。这条线讲的是澳门如何从一个渔港变成一座城：海神信仰、葡人聚居、华商宅第、航海教堂，四种空间连在一起。",
+    "protection": "香烛到指定炉位；摩崖石刻不触摸；庙内通道窄，别逆行。",
+    "source": "https://www.wh.gov.mo/webcontent/cn/2"
+  }
+]

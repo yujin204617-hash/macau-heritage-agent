@@ -1,0 +1,337 @@
+{
+  "sites": {
+    "ruins-st-paul": {
+      "name": "Ruins of St. Paul's",
+      "summary": "The surviving façade of the Church of the Mother of God, part of St. Paul's College. After the 1835 fire only this five-tier granite front remained — now Macau's best-known landmark.",
+      "highlights": [
+        "Tier three carries Chinese characters beside the Virgin, with chrysanthemums and peonies carved into a Baroque composition.",
+        "The façade faces inland, not the sea — most scholars read it as a gesture towards missionary work in China.",
+        "Behind the façade are the old college foundations and a crypt; the Na Tcha Temple and a stretch of city wall stand a few metres away."
+      ],
+      "tip": "Do not climb the outer balustrade, do not push incense into the stone joints, and avoid parking in front of the façade for long photo sessions.",
+      "crowd": "Extremely busy"
+    },
+    "a-ma-temple": {
+      "name": "A-Ma Temple",
+      "summary": "Macau's oldest temple and the likely origin of the name 'Macau'. Built into the hillside facing the old harbour, it is the centre of the Mazu (A-Ma) cult in the city.",
+      "highlights": [
+        "The stone gateway and the tiny Hong Ren Hall, carved into the rock, are the oldest parts of the complex.",
+        "The curved 'wok-ear' gable of the Zhengjue Chanlin hall is a classic Lingnan feature.",
+        "The 'foreign ship' rock carving records the vows of fishermen and sea traders."
+      ],
+      "tip": "Burn incense only at the designated burners, never touch the rock carvings, and remove your hat inside.",
+      "crowd": "Busy"
+    },
+    "senado-square": {
+      "name": "Senado Square",
+      "summary": "The living room of old Macau: a wave-patterned Portuguese pavement square surrounded by the Leal Senado, the Santa Casa da Misericórdia and St. Dominic's Church.",
+      "highlights": [
+        "The black-and-white calçada portuguesa paving, polished by a century of footsteps.",
+        "The Leal Senado façade, inscribed with the title granted by King João VI.",
+        "The square changes hands during the day: tourists at noon, residents and students in the evening."
+      ],
+      "tip": "Do not stop in the middle of the square for long photos; cross quickly at peak hours and shop at neighbourhood stores.",
+      "crowd": "Extremely busy"
+    },
+    "mandarins-house": {
+      "name": "Mandarin's House",
+      "summary": "The home of Zheng Guanying, author of 'Words of Warning to a Prosperous Age'. At about 4,000 sq m it is Macau's largest surviving courtyard residence.",
+      "highlights": [
+        "The main hall is on the first floor — unusual for a Lingnan house.",
+        "Oyster-shell windows, stained-glass panels and Western shutters coexist in one courtyard.",
+        "Zheng wrote and received reformers here; the house is a site of modern Chinese intellectual history."
+      ],
+      "tip": "Closed on Wednesdays; keep to the one-way route on the first floor and do not lean on the wooden railings.",
+      "crowd": "Quiet"
+    },
+    "guia-fortress": {
+      "name": "Guia Fortress",
+      "summary": "Macau's highest point: a 17th-century fortress, the Chapel of Our Lady of Guia, and a lighthouse that has guided ships since 1865.",
+      "highlights": [
+        "The lighthouse, 15 m tall, was the first modern lighthouse on the China coast.",
+        "Frescoes inside the chapel, discovered in 1996, were painted with Chinese techniques.",
+        "The view explains the current dispute over building heights and protected sightlines."
+      ],
+      "tip": "The lighthouse is not open inside; no photography in the chapel; hold on to your hat on windy evenings.",
+      "crowd": "Moderate"
+    },
+    "rua-dos-erwanarios": {
+      "name": "Rua de Cinco de Outubro",
+      "summary": "A Chinese old street named after the 1910 Portuguese republic. Teahouses, dried-seafood shops and the Kun Iam Temple still serve the neighbourhood, with almost no tourists.",
+      "highlights": [
+        "Kun Iam Temple and its forecourt, where neighbours chat and play chess.",
+        "Old teahouses such as Tai Lung Fung, with dim-sum trolleys and Cantonese opera.",
+        "Arcades and faded shop signs that date the street better than any plaque."
+      ],
+      "tip": "Come in the morning for the market and teahouses; keep your voice down, this is a residential street.",
+      "crowd": "Quiet"
+    },
+    "lou-kau-villa": {
+      "name": "Lou Kau Mansion",
+      "summary": "The town house of merchant Lou Kau, built around 1889: a Lingnan 'Xiguan' residence with oyster-shell windows and Western details, hidden behind the busiest shopping street.",
+      "highlights": [
+        "Three bays, three courtyards, two storeys — the classic Xiguan plan.",
+        "Oyster-shell windows filter light; stained-glass panels throw colour on the floor.",
+        "Now used for intangible-heritage workshops and small exhibitions."
+      ],
+      "tip": "Closed on Mondays; the courtyard has the best light for brick carvings and plaster mouldings.",
+      "crowd": "Moderate"
+    },
+    "st-dominic": {
+      "name": "St. Dominic's Church",
+      "summary": "The first Dominican church in China, founded in 1587 and known to locals as 'Pan Zhang Tang' after its original wooden structure. Its bell tower holds more than 300 liturgical objects.",
+      "highlights": [
+        "A four-tier Baroque façade in bright yellow.",
+        "A basilica-plan interior with a spiralling high-altar colonnade.",
+        "The treasury in the bell tower, entered from a side door most visitors miss."
+      ],
+      "tip": "Do not visit during Mass; remove your hat, keep quiet, and no flash or tripods inside.",
+      "crowd": "Busy"
+    },
+    "mount-fortress": {
+      "name": "Mount Fortress",
+      "summary": "The peninsula's main defensive fort, built 1617–1626 and decisive in repelling the Dutch in 1622. The Macau Museum now occupies the platform.",
+      "highlights": [
+        "An irregular bastion plan of stone and rammed earth, about 8,000 sq m.",
+        "Gun emplacements still aimed at the outer harbour.",
+        "The best place to see how small the 0.16 sq km core really is."
+      ],
+      "tip": "Take the lift beside the Ruins; do not climb the cannons; the museum is closed on Tuesdays.",
+      "crowd": "Busy"
+    },
+    "na-tcha-temple": {
+      "name": "Na Tcha Temple",
+      "summary": "A tiny temple of fewer than 40 sq m, pressed against the Ruins of St. Paul's — the most vivid evidence of Chinese and Western beliefs sharing one space.",
+      "highlights": [
+        "A gate porch, a small courtyard and one hall, all in a glance.",
+        "Green glazed tiles and 'aoyu' ridge ornaments in the Lingnan tradition.",
+        "The Na Tcha festival on the 18th day of the fifth lunar month, with puppet processions."
+      ],
+      "tip": "Remove your hat, do not step on the threshold, and give way during rituals.",
+      "crowd": "Busy"
+    },
+    "lilau-square": {
+      "name": "Lilau Square",
+      "summary": "One of the earliest Portuguese settlements in Macau. The saying goes: 'Drink from Lilau and you will never forget Macau.'",
+      "highlights": [
+        "The Lilau spring and the origin of the name.",
+        "Portuguese houses and old banyan trees around a quiet square.",
+        "A natural stop between A-Ma Temple and Mandarin's House."
+      ],
+      "tip": "A good place to rest; side lanes offer Portuguese streetscapes without crowds.",
+      "crowd": "Quiet"
+    },
+    "st-lawrence": {
+      "name": "St. Lawrence's Church",
+      "summary": "Known to locals as 'Feng Shun Tong' — the Church of Fair Winds — where Portuguese families once prayed for safe voyages.",
+      "highlights": [
+        "A symmetrical neo-classical façade with twin bell towers.",
+        "A quiet interior with a decorated high altar and pipe organ.",
+        "Stone steps and banyans that frame the church from the street."
+      ],
+      "tip": "Avoid Sunday morning Mass; the church is a five-minute walk from Mandarin's House.",
+      "crowd": "Quiet"
+    },
+    "dom-pedro-v": {
+      "name": "D. Pedro V Theatre",
+      "summary": "The first Western-style theatre in China, opened in 1860. Green walls, white trim and a 276-seat horseshoe auditorium.",
+      "highlights": [
+        "A neo-classical portico with Ionic columns.",
+        "A wooden auditorium of 276 seats, still in use.",
+        "Once housed a ballroom, library and billiard room."
+      ],
+      "tip": "Closed to casual visitors on performance days; the forecourt is a good place to photograph the façade.",
+      "crowd": "Quiet"
+    },
+    "st-joseph": {
+      "name": "St. Joseph's Seminary and Church",
+      "summary": "Founded by the Jesuits in 1728 to train missionaries for China and Southeast Asia; locals call it 'San Ba Zai'. Its dome, 12.5 m across, is unique among Macau churches.",
+      "highlights": [
+        "A Baroque façade with twin bell towers.",
+        "The only large dome in a Macau church.",
+        "A relic of St. Francis Xavier."
+      ],
+      "tip": "Only the church is open; the seminary is closed. Avoid Sunday morning Mass.",
+      "crowd": "Quiet"
+    },
+    "st-anthony": {
+      "name": "St. Anthony's Church",
+      "summary": "Known as 'Fa Wang Tong', the Church of the Flower King. St. Anthony is the patron of marriage, and local couples still come here to wed.",
+      "highlights": [
+        "A neo-classical façade facing an open forecourt.",
+        "The neighbourhood name and the marriage custom attached to it.",
+        "A quiet, lived-in part of the old city."
+      ],
+      "tip": "Weddings are common at weekends — give way and do not photograph the couple.",
+      "crowd": "Quiet"
+    },
+    "camoes-garden": {
+      "name": "Camões Garden",
+      "summary": "One of the eight squares of the historic centre, next to a garden where the poet Luís de Camões is said to have worked on 'The Lusiads'.",
+      "highlights": [
+        "A Portuguese-paved forecourt under century-old banyans.",
+        "The Camões Grotto and bronze bust.",
+        "A park used by residents for tai chi and chess in the morning."
+      ],
+      "tip": "Come early to watch the neighbourhood's morning routines; the grotto is easy to miss.",
+      "crowd": "Quiet"
+    },
+    "leal-senado": {
+      "name": "Leal Senado Building",
+      "summary": "The seat of Macau's Portuguese municipal council, inscribed 'Leal Senado' — the Loyal Senate — a title granted by King João VI.",
+      "highlights": [
+        "A neo-classical façade with the royal inscription.",
+        "An inner courtyard with Portuguese tiles and the council chamber.",
+        "A rear garden that is among the quietest spots in the old city."
+      ],
+      "tip": "Free to enter; walk through the hall to the rear garden.",
+      "crowd": "Moderate"
+    },
+    "cathedral": {
+      "name": "Cathedral (Sé)",
+      "summary": "The cathedral of the Diocese of Macau, rebuilt in 1937. Its forecourt, Largo da Sé, is one of the eight squares of the historic centre.",
+      "highlights": [
+        "Stained-glass windows telling the history of the diocese.",
+        "The bishop's throne and the main altar.",
+        "The small square in front, a buffer in the busy shopping district."
+      ],
+      "tip": "Do not enter during Mass; the lane beside it has good local coffee.",
+      "crowd": "Moderate"
+    },
+    "st-augustine": {
+      "name": "St. Augustine's Church",
+      "summary": "Known as 'Long Xu Miao' — the Temple of Dragon Whiskers — after the palm-leaf roof that once fluttered in the wind. A starting point for the Lenten procession.",
+      "highlights": [
+        "A neo-classical façade and a richly decorated interior.",
+        "The Chinese nickname and its botanical origin story.",
+        "The annual procession of the Passion of Christ."
+      ],
+      "tip": "Check the procession schedule during Lent; roads are closed around the square.",
+      "crowd": "Quiet"
+    },
+    "moorish-barracks": {
+      "name": "Moorish Barracks",
+      "summary": "Built in 1874 for Indian soldiers from Goa, now the Marine and Water Bureau. Arab-style arcades under a Chinese tiled roof — Macau's most hybrid building.",
+      "highlights": [
+        "Pointed arches and colonnades with a Chinese roof.",
+        "A waterfront position facing the inner harbour.",
+        "Five minutes on foot from A-Ma Temple."
+      ],
+      "tip": "Exterior only; the interior is a working office.",
+      "crowd": "Quiet"
+    }
+  },
+  "deep": {
+    "ruins-st-paul": {
+      "hook": "A successful heritage left by a failed building: the church burned down, only one wall survived — and it became the face of Macau.",
+      "see": [
+        {"spot": "Third tier", "detail": "Beside the Assumption relief, six Chinese characters read 'Holy Mother Treads the Dragon'. Chrysanthemums and peonies grow out of a Baroque composition."},
+        {"spot": "The dove at the top", "detail": "The dove symbolises the Holy Spirit; its style suggests Japanese craftsmen brought to Macau by the Jesuits."},
+        {"spot": "Behind the façade", "detail": "Walk around: the thick walls and buttresses show this was a façade, not a gate; below are a crypt and martyrs' relics."}
+      ],
+      "timeline": [
+        {"year": "1594", "event": "St. Paul's College founded, one of the earliest Western universities in the Far East."},
+        {"year": "1602", "event": "The Church of the Mother of God is founded; the façade is completed last, some thirty years later."},
+        {"year": "1835", "event": "A fire destroys the church and college; only the façade, foundations and steps remain."},
+        {"year": "2005", "event": "Inscribed on the UNESCO World Heritage List as part of the Historic Centre of Macao."}
+      ],
+      "myths": [
+        {"claim": "'San Ba' means three gates", "truth": "'San Ba' is the Cantonese transliteration of São Paulo. There is only one façade.", "tag": "Misconception"},
+        {"claim": "The wall was the church's main door", "truth": "It was the entire front wall of the church; the door was only a part of it.", "tag": "Misconception"},
+        {"claim": "The façade faces the sea to greet ships", "truth": "It faces inland. Most scholars read it as a gesture towards missionary work in China.", "tag": "Scholarly view"}
+      ],
+      "voices": [
+        {"who": "Official", "text": "The World Heritage listing cites the façade for mixing Chinese characters into a Baroque façade — an outstanding example of East-West architectural fusion.", "source": "Macao Cultural Heritage"},
+        {"who": "Scholar", "text": "Researchers read it as a localisation of the Baroque: Latin, Chinese characters, chrysanthemums, peonies and a Japanese-style dove in one composition.", "source": "Historic Centre studies"},
+        {"who": "Resident", "text": "For neighbours, the Ruins are not only a monument but a crowd they walk through every day; rents and shops along the approach have changed street life.", "source": "Community reporting"}
+      ],
+      "pressure": {
+        "now": "Open-air stone is weathered by salt, rain and hands; the steps and square exceed capacity on holidays.",
+        "action": "Do not climb the outer balustrade, do not push incense into cracks, and step aside after taking a photo."
+      },
+      "crowd": {"level": "Extremely busy", "peak": "11:00–16:00", "quiet": "before 08:30 / after 18:30", "advice": "Put the Ruins first or last in the day; spend the middle hours at Mandarin's House or Guia."},
+      "quote": "It burned down to a single wall, and that wall made a city famous."
+    },
+    "a-ma-temple": {
+      "hook": "The name 'Macau' may come from a conversation held right in front of this temple.",
+      "see": [
+        {"spot": "Stone gateway", "detail": "A three-bay granite gateway; the inscriptions record successive repairs."},
+        {"spot": "Hong Ren Hall", "detail": "A tiny stone hall cut into the cliff — the oldest core of the temple."},
+        {"spot": "The 'foreign ship' rock", "detail": "A ship carved into the cliff, a votive offering left by fishermen and traders."}
+      ],
+      "timeline": [
+        {"year": "mid-Ming", "event": "The temple is already established — one of the oldest in Macau with datable fabric."},
+        {"year": "mid-16th c.", "event": "Portuguese arrive; the place name 'A-Ma Gau' becomes Macau."},
+        {"year": "2005", "event": "Inscribed as part of the Historic Centre of Macao."},
+        {"year": "2009", "event": "Mazu belief inscribed on China's national intangible heritage list."}
+      ],
+      "myths": [
+        {"claim": "The Portuguese asked 'what is this place?' and heard 'A-Ma Gau'", "truth": "The story is widely told but lacks contemporary documentation; it works as an origin myth rather than a proven fact.", "tag": "Legend"}
+      ],
+      "voices": [
+        {"who": "Official", "text": "A-Ma Temple is a key component of the Historic Centre, and Mazu belief is national intangible heritage.", "source": "Macao Cultural Heritage"},
+        {"who": "Resident", "text": "For old Macau families this is a place to pray, not only to visit; the Mazu festival still brings the neighbourhood together.", "source": "Community observation"}
+      ],
+      "pressure": {
+        "now": "Incense smoke attacks timber, plaster and stone; the passages are narrow and crowded at festivals.",
+        "action": "Burn incense only at designated burners; do not touch the rock carvings; remove your hat."
+      },
+      "crowd": {"level": "Busy", "peak": "10:00–16:00, Mazu festival", "quiet": "08:00–09:30", "advice": "Start here in the morning and walk north — you will be moving against the crowd."},
+      "quote": "A temple may have given the city its name; the city then spent centuries protecting the temple."
+    },
+    "rua-dos-erwanarios": {
+      "hook": "A Chinese old street named after a Portuguese revolution: few tourists, many stories.",
+      "see": [
+        {"spot": "Kun Iam Temple", "detail": "The neighbourhood's religious centre; its forecourt is where residents chat and play chess."},
+        {"spot": "Tai Lung Fung teahouse", "detail": "Dim-sum trolleys and Cantonese opera — a living sample of Macau's tea culture."},
+        {"spot": "Arcades and old signs", "detail": "The arcade is natural shade and shelter; the fading signage is a better date marker than any plaque."}
+      ],
+      "timeline": [
+        {"year": "1910", "event": "The Portuguese Republic is founded on 5 October; the street takes the date as its name."},
+        {"year": "early 20th c.", "event": "A busy commercial street of teahouses, theatres and dried-seafood shops."},
+        {"year": "2023", "event": "The nearby Guan Qian project draws crowds, but this street receives little of the benefit."}
+      ],
+      "myths": [
+        {"claim": "Old streets survive on Ruins of St. Paul's traffic", "truth": "This street is ten minutes on foot from the Ruins yet has almost no tourists. Uneven distribution is a matter of narrative and routing, not distance.", "tag": "Scholarly view"}
+      ],
+      "voices": [
+        {"who": "Scholar", "text": "Huang Ziwei analyses the street through urban image theory: it has real potential for 'nostalgia tourism', but should stay small-scale, with non-profit guided walks and residents' needs first.", "source": "Huang Ziwei, Chinese Cultural Heritage, 2021"},
+        {"who": "Resident", "text": "Neighbours have mixed feelings: more visitors mean business, but also noise, litter and blocked passages.", "source": "Fieldwork cited in the same study"}
+      ],
+      "pressure": {
+        "now": "Very few visitors; old shops and buildings decay. Sudden large-scale revitalisation could push rents up and displace them.",
+        "action": "Come on a weekday morning, buy from neighbourhood shops, and do not block arcades for photos."
+      },
+      "crowd": {"level": "Quiet", "peak": "morning market", "quiet": "all day", "advice": "The best 'cool spot': ten minutes from the Ruins, it feels like another city — so keep your voice down."},
+      "quote": "A street that remembers a revolution abroad almost got forgotten at home."
+    }
+  },
+  "customs": [
+    {"title": "Drive on the left", "detail": "Macau follows the Portuguese rule of the road. Look right first when crossing."},
+    {"title": "Use zebra crossings, put the phone away", "detail": "Lanes are narrow and traffic is quick; police advise pedestrians not to use phones while crossing."},
+    {"title": "No food or loud noise on buses", "detail": "Buses are small and frequent; eating and speakerphone music annoy other passengers."},
+    {"title": "No smoking in enclosed public places", "detail": "Law 5/2011 bans smoking indoors and at bus stops; fines are enforced."},
+    {"title": "No littering or spitting", "detail": "The General Regulation on Public Places provides for fines; municipal officers patrol the old city."},
+    {"title": "Keep the noise down at night", "detail": "Law 8/2014 on environmental noise applies to residential and public areas, especially at night."},
+    {"title": "Queue, give up seats, stand right on escalators", "detail": "Small courtesies keep a dense city moving."},
+    {"title": "Temple and church etiquette", "detail": "Remove hats, do not step on thresholds, no flash at statues, and stay out during Mass or rituals."},
+    {"title": "Check before photographing homes", "detail": "Arcade ground floors, stairwells and courtyards may be private; name plates and laundry are a giveaway."},
+    {"title": "Tipping is not expected", "detail": "Most restaurants add a 10% service charge; taxis do not require tips."},
+    {"title": "Currency", "detail": "Pataca (MOP) is legal tender; Hong Kong dollars are widely accepted at 1:1 but change is usually in MOP."},
+    {"title": "Emergency number: 999", "detail": "Police, fire and ambulance. Describe your location with a nearby temple or hotel."}
+  ],
+  "crowd": {
+    "title": "Macau's crowd map: where it is packed, where it is empty",
+    "why": "Demand concentrates on one line — Ruins of St. Paul's, Senado Square, St. Dominic's — because tours stop there, guides list only these, and they are within walking distance. The result: overloaded hot spots and neglected cold ones.",
+    "plan": [
+      "Morning, hot: reach the Ruins before 08:30 for the façade, then leave.",
+      "Midday, cool: Mandarin's House, Lou Kau Mansion, St. Joseph's — indoors, quiet, interpretive.",
+      "Afternoon, hot: coffee and architecture around Senado Square, but keep moving.",
+      "Evening, cool: Guia for sunset, then Rua de Cinco de Outubro or the St. Lazarus quarter."
+    ],
+    "note": "A cool spot is not an empty attraction — it is a neighbourhood where people live. Keep quiet, buy something, do not block doorways."
+  },
+  "ui": {
+    "note": "English answers are available for the 20 heritage cards, 3 deep dives, navigation, crowd and etiquette. Other topics fall back to Chinese."
+  }
+}
