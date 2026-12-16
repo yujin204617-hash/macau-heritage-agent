@@ -14,7 +14,7 @@ const state = {
   stats: [],
   filter: "全部",
   busy: false,
-  settings: { key: "", base: "", model: "", mode: "auto", lang: "zh", mapProvider: "amap-sat" },
+  settings: { key: "", base: "", model: "", mode: "auto", lang: "zh", mapProvider: "amap-street" },
   route: { theme: "世遗精华", days: 1, pace: "标准" },
   quiz: { list: [], answered: 0, correct: 0 },
   mapState: null,
@@ -75,24 +75,24 @@ const UI_TEXT = {
   zh: {
     nav_chat: "对话", nav_explore: "遗产图谱", nav_map: "地图", nav_route: "路线规划",
     nav_issues: "保护议题", nav_quiz: "课堂小测", nav_about: "关于本项目",
-    new_chat: "新对话", settings: "模型设置", foot: "本地运行 · 数据不出本机",
-    sources: "来源", mapbtn: "在地图上查看路线", engine_offline: "离线模式",
+    new_chat: "新对话", settings: "地图与分享", foot: "公开体验版 · 请勿输入个人信息",
+    sources: "来源", mapbtn: "在地图上查看路线", engine_offline: "公开体验版",
     engine_llm: "检索 + 大模型",
     em_sites: "38 处", em_map: "定位", em_route: "半日–两日", em_issues: "争议", em_quiz: "6 题", em_about: "答辩",
   },
   en: {
     nav_chat: "Chat", nav_explore: "Heritage map", nav_map: "Map", nav_route: "Routes",
     nav_issues: "Issues", nav_quiz: "Quiz", nav_about: "About",
-    new_chat: "New chat", settings: "Model settings", foot: "Runs locally · data stays here",
-    sources: "Sources", mapbtn: "View route on map", engine_offline: "Local knowledge base · offline",
+    new_chat: "New chat", settings: "Map and sharing", foot: "Public demo · avoid personal data",
+    sources: "Sources", mapbtn: "View route on map", engine_offline: "Public demo",
     engine_llm: "Retrieval + LLM",
     em_sites: "38 sites", em_map: "locate", em_route: "half–2 days", em_issues: "debates", em_quiz: "6 Qs", em_about: "defence",
   },
   pt: {
     nav_chat: "Conversa", nav_explore: "Património", nav_map: "Mapa", nav_route: "Roteiros",
     nav_issues: "Temas", nav_quiz: "Questionário", nav_about: "Sobre",
-    new_chat: "Nova conversa", settings: "Definições", foot: "Local · dados ficam neste computador",
-    sources: "Fontes", mapbtn: "Ver rota no mapa", engine_offline: "Base local · offline",
+    new_chat: "Nova conversa", settings: "Definições", foot: "Demonstração pública",
+    sources: "Fontes", mapbtn: "Ver rota no mapa", engine_offline: "Demonstração pública",
     engine_llm: "Recuperação + LLM",
     em_sites: "38 locais", em_map: "localizar", em_route: "meio–2 dias", em_issues: "debates", em_quiz: "6 perguntas", em_about: "defesa",
   },
@@ -114,14 +114,14 @@ function applyI18n() {
 function localizeEngine(s) {
   if (!s) return s;
   if ((state.settings.lang || "zh") === "zh") {
-    if (s.indexOf("本地知识库") === 0) return "离线";
+    if (s.indexOf("本地知识库") === 0) return "知识库";
     if (s.indexOf("检索 +") === 0) return "模型 + 资料";
     if (s.indexOf("DeepSeek") === 0) return "模型 + 工具";
     return s;
   }
   const map = [
-    ["本地知识库（离线）", "离线"],
-    ["本地知识库", "离线"],
+    ["本地知识库（离线）", "知识库"],
+    ["本地知识库", "知识库"],
     ["本地策展内容", "Curated local content"],
     ["规则规划器", "Rule-based planner"],
     ["检索 + 大模型", t("engine_llm")],
@@ -262,7 +262,11 @@ async function send(text) {
   $("#input").value = "";
   autoGrow($("#input"));
   state.busy = true;
-  $("#send").disabled = true;
+  const request = new AbortController();
+  state.pending = request;
+  $("#send").textContent = "■";
+  $("#send").title = "停止回答";
+  $("#send").setAttribute("aria-label", "停止回答");
 
   addUser(text);
 
@@ -299,6 +303,28 @@ async function send(text) {
     tag.className = "engine-tag";
     tag.textContent = localizeEngine(engine);
     meta.appendChild(tag);
+    if (d.plan) {
+      state.itinerary = d.plan.memory || null;
+      const button = document.createElement("button");
+      button.className = "src-btn";
+      button.textContent = "查看行程与打印";
+      button.onclick = () => { renderRoute(d.plan); switchView("route"); };
+      meta.appendChild(button);
+    }
+    if (d.trace?.length) {
+      const details = document.createElement("details");
+      details.className = "guide-trace";
+      const title = document.createElement("summary");
+      title.textContent = "处理记录";
+      details.appendChild(title);
+      const items = [...(d.skills || []).map(s => "Skill · " + s), ...d.trace];
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.textContent = item;
+        details.appendChild(row);
+      }
+      meta.appendChild(details);
+    }
     if (sources.length) {
       const btn = document.createElement("button");
       btn.className = "src-btn";
@@ -327,14 +353,12 @@ async function send(text) {
 
   try {
     const res = await fetch(API + "/api/chat", {
+      signal: request.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        messages: history,
-        api_key: state.settings.key,
-        base_url: state.settings.base,
-        model: state.settings.model,
-        mode: state.settings.mode,
+        messages: history.slice(-10),
+        itinerary: state.itinerary,
         lang: state.settings.lang || "zh",
       }),
     });
@@ -360,7 +384,8 @@ async function send(text) {
         let data = {};
         try { data = JSON.parse(dataLine.slice(5).trim()); } catch (e) { continue; }
 
-        if (type === "meta") onMeta(data);
+        if (type === "error") acc = data.message;
+        else if (type === "meta") onMeta(data);
         else if (type === "delta") {
           acc += data.text || "";
           if (!schedule) {
@@ -383,14 +408,18 @@ async function send(text) {
       }
     }
   } catch (e) {
-    acc += "\n\n> 连接后端失败。请确认 `python run.py` 仍在运行，然后刷新页面。";
+    if (request.signal.aborted) acc = "已停止本次回答。";
+    else acc += "\n\n> 服务暂时繁忙，请稍后重试。";
   }
 
   if (schedule) cancelAnimationFrame(schedule);
   bubble.innerHTML = renderMarkdown(acc || "（没有收到回答）", sources);
   bubble.dataset.raw = acc;
   state.busy = false;
-  $("#send").disabled = false;
+  state.pending = null;
+  $("#send").textContent = "↑";
+  $("#send").title = "发送";
+  $("#send").setAttribute("aria-label", "发送");
   scrollBottom();
 }
 
@@ -496,9 +525,14 @@ function closeSite() { $("#siteMask").classList.remove("show"); }
 const CROWD_COLOR = { "极高": "#b4552d", "高": "#c2673c", "中高": "#c9a227", "中": "#c9a227", "低": "#4a9d6a" };
 
 const MAP_PROVIDERS = {
+  buildings: { maxZoom: 21, gcj: false },
   "amap-sat": {
     url: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}",
     labelUrl: "https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}",
+    subdomains: "1234", maxZoom: 18, attr: "© 高德地图", gcj: true,
+  },
+  "amap-image": {
+    url: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}",
     subdomains: "1234", maxZoom: 18, attr: "© 高德地图", gcj: true,
   },
   "amap-street": {
@@ -546,7 +580,7 @@ function wgs84ToGcj02(lat, lng) {
   return [lat + dLat, lng + dLng];
 }
 function toDisplay(coord) {
-  const p = MAP_PROVIDERS[state.settings.mapProvider || "amap-sat"];
+  const p = MAP_PROVIDERS[state.activeMap || state.settings.mapProvider];
   return p && p.gcj ? wgs84ToGcj02(coord[0], coord[1]) : coord;
 }
 
@@ -566,16 +600,21 @@ async function buildMap() {
   }
   if (state.mapState) return;
 
-  const map = L.map(el, { zoomControl: true, attributionControl: false }).setView([22.1935, 113.5405], 14);
+  const map = L.map(el, { zoomControl: true, attributionControl: false, minZoom: 11, maxZoom: 18 }).setView(toDisplay([22.1955, 113.5405]), 15);
   state.mapState = map;
+  L.control.scale({imperial: false, maxWidth: 96}).addTo(map);
+  $("#streetDetail").onclick = () => {
+    state.settings.mapProvider = "buildings";
+    saveSettings();
+    applyMapProvider();
+    renderRouteLayer();
+    map.setZoom(Math.max(19, map.getZoom()), {animate:false});
+  };
   window.__map = map;
   window.__toDisplay = toDisplay;
   state.markerLayer = L.layerGroup().addTo(map);
-  state.areaLayer = L.layerGroup().addTo(map);
   state.busLayer = L.layerGroup().addTo(map);
-  state.ichLayer = L.layerGroup();
-  addAreaLabels();
-  addBusStops();
+
 
   // 离线示意底图：不依赖任何瓦片服务
   const PaperGrid = L.GridLayer.extend({
@@ -599,42 +638,31 @@ async function buildMap() {
     },
   });
   state.gridLayer = new PaperGrid({ maxZoom: 19 });
-  state.districtLayer = L.layerGroup();
   state.baseLayer = null;
   state.labelLayer = null;
-  state.tileErrors = 0;
 
   const credit = document.createElement("div");
   credit.className = "map-credit";
   credit.id = "mapCredit";
   el.appendChild(credit);
 
+  const style = $("#mapStyle");
+  style.innerHTML = $("#cfgMap").innerHTML;
+  style.onchange = () => {
+    state.settings.mapProvider = style.value;
+    saveSettings();
+    applyMapProvider();
+    renderRouteLayer();
+  };
   applyMapProvider();
-  map.on("zoomend", () => {
-    if (state.settings.mapProvider === "schematic") drawMarkers();
-  });
-
+  map.on("zoomend", drawMarkers);
   const ichBtn = $("#ichToggle");
-  if (ichBtn) {
-    ichBtn.onclick = () => {
-      const on = !map.hasLayer(state.ichLayer);
-      if (on) {
-        state.ichLayer.clearLayers();
-        ICH_PLACES.forEach(([label, siteName]) => {
-          const site = state.sites.find((s) => s.name === siteName);
-          if (!site) return;
-          L.marker(toDisplay(site.coord), {
-            icon: L.divIcon({ className: "ich-stop", html: "非", iconSize: [18, 18], iconAnchor: [9, 9] }),
-          }).addTo(state.ichLayer).bindTooltip(`非遗实践点 · ${label}`, { direction: "top", offset: [0, -8] });
-        });
-        state.ichLayer.addTo(map);
-        ichBtn.classList.add("on");
-      } else {
-        map.removeLayer(state.ichLayer);
-        ichBtn.classList.remove("on");
-      }
-    };
-  }
+  ichBtn.onclick = () => {
+    state.showIch = !state.showIch;
+    ichBtn.classList.toggle("on", state.showIch);
+    ichBtn.setAttribute("aria-pressed", String(state.showIch));
+    drawMarkers();
+  };
 
   window.__askSite = (id) => {
     const s = state.sites.find((x) => x.id === id);
@@ -651,54 +679,70 @@ async function buildMap() {
   renderRouteLayer();
 }
 
-function applyMapProvider() {
+function applyMapProvider(fallback = false) {
   const map = state.mapState;
   if (!map) return;
-  state.tileErrors = 0;
-  const name = state.settings.mapProvider || "amap-sat";
-  const cfg = MAP_PROVIDERS[name] || MAP_PROVIDERS["amap-sat"];
+  const name = fallback === true ? "schematic" : fallback === "street" ? "amap-street" : state.settings.mapProvider;
+  const cfg = MAP_PROVIDERS[name];
+  const center = map.getCenter();
+  // 先还原到 WGS84，再投影到新底图，避免高倍缩放时反复切换产生漂移。
+  const original = [center.lat, center.lng];
+  const world = original.slice();
+  for (let i = 0; i < 4; i++) {
+    const displayed = toDisplay(world);
+    world[0] += center.lat - displayed[0];
+    world[1] += center.lng - displayed[1];
+  }
+  state.activeMap = name;
+  const after = toDisplay(world);
+  $("#mapStyle").value = name;
+  map.closePopup();
+  map.setMaxZoom(cfg.url ? 20 : cfg.maxZoom);
+  map.setView(after, map.getZoom(), {animate:false});
 
   if (state.baseLayer) { map.removeLayer(state.baseLayer); state.baseLayer = null; }
   if (state.labelLayer) { map.removeLayer(state.labelLayer); state.labelLayer = null; }
   if (map.hasLayer(state.gridLayer)) map.removeLayer(state.gridLayer);
-  if (map.hasLayer(state.districtLayer)) map.removeLayer(state.districtLayer);
 
   const credit = $("#mapCredit");
+  if (name === "buildings") {
+    const retry = () => {
+      applyMapProvider("street");
+      renderRouteLayer();
+      $("#mapNote").textContent = "高清街区暂不可用，已切换至高德街道";
+    };
+    try {
+      state.baseLayer = addStreetMap(map, retry);
+      credit.innerHTML = '<a target="_blank" rel="noopener" href="https://openfreemap.org/">OpenFreeMap</a> · © <a target="_blank" rel="noopener" href="https://openmaptiles.org/">OpenMapTiles</a> · © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+      $("#mapNote").textContent = "矢量街区 · 放大至 21 级查看街巷和房屋轮廓";
+      drawMarkers();
+    } catch (error) {
+      console.warn("高清街区加载失败", error);
+      retry();
+    }
+    return;
+  }
   if (name === "schematic") {
     state.gridLayer.addTo(map);
-    const districts = [
-      ["妈阁 · 内港", 22.1875, 113.5305],
-      ["议事亭 · 板樟堂", 22.1936, 113.5395],
-      ["大三巴 · 大炮台", 22.1982, 113.5412],
-      ["东望洋", 22.1993, 113.5493],
-      ["白鸽巢", 22.1966, 113.5344],
-    ];
-    state.districtLayer.clearLayers();
-    districts.forEach(([label, lat, lng]) => {
-      L.marker([lat, lng], {
-        interactive: false,
-        icon: L.divIcon({ className: "district-label", html: label, iconSize: [120, 20], iconAnchor: [60, 10] }),
-      }).addTo(state.districtLayer);
-    });
-    state.districtLayer.addTo(map);
+    drawMarkers();
     if (credit) credit.textContent = "离线示意底图 · 点位来自知识卡坐标";
-    $("#mapNote").textContent = "离线示意底图：断网也能用，但没有街道与建筑";
+    $("#mapNote").textContent = fallback ? "加载失败，暂用离线示意图。可切换底图重试。" : "离线示意图 · 不含街道与建筑";
     return;
   }
 
   state.baseLayer = L.tileLayer(cfg.url, {
     subdomains: cfg.subdomains || "abc",
-    maxZoom: cfg.maxZoom || 18,
+    maxZoom: 21,
+    maxNativeZoom: cfg.maxZoom - (L.Browser.retina ? 1 : 0),
     attribution: cfg.attr,
     detectRetina: true,
   });
-  state.baseLayer.on("tileerror", () => {
-    state.tileErrors = (state.tileErrors || 0) + 1;
-    if (state.tileErrors === 20) {
-      $("#mapNote").textContent = "实景底图加载失败，已自动切回离线示意底图";
-      state.settings.mapProvider = "schematic";
-      applyMapProvider();
-      drawMarkers();
+  const layer = state.baseLayer;
+  layer.on("load", () => {
+    if (state.baseLayer !== layer) return;
+    const tiles = [...layer.getContainer().querySelectorAll("img")];
+    if (tiles.length && tiles.every(tile => tile.complete && !tile.naturalWidth)) {
+      applyMapProvider(true);
       renderRouteLayer();
     }
   });
@@ -707,15 +751,19 @@ function applyMapProvider() {
   if (cfg.labelUrl) {
     state.labelLayer = L.tileLayer(cfg.labelUrl, {
       subdomains: cfg.subdomains || "abc",
-      maxZoom: cfg.maxZoom || 18,
-      pane: "shadowPane",
+      maxZoom: 21,
+      maxNativeZoom: cfg.maxZoom - (L.Browser.retina ? 1 : 0),
+      detectRetina: true,
+      pane: "tilePane",
       opacity: 0.95,
     }).addTo(map);
   }
 
+  drawMarkers();
   if (credit) credit.textContent = cfg.attr;
-  $("#mapNote").textContent = name === "amap-sat" ? "高德实景卫星 · 缩放可看建筑细节"
-    : name === "amap-street" ? "高德街道图 · 中文路名"
+  $("#mapNote").textContent = name === "amap-sat" ? "高德卫星 · 查看建筑轮廓请点「街道与房屋」"
+    : name === "amap-image" ? "高德卫星 · 无路名遮挡"
+    : name === "amap-street" ? "高德街道 · 放大查看巴士站"
     : "Esri 卫星影像 · 全球覆盖";
 }
 
@@ -724,6 +772,9 @@ function applyMapProvider() {
 
 function drawMarkers() {
   if (!state.mapState || !state.markerLayer) return;
+  const map = state.mapState;
+  const project = coord => map.latLngToLayerPoint(toDisplay(coord));
+  const ich = new Set(ICH_PLACES.map(([, name]) => name));
   state.markerLayer.clearLayers();
   const list = state.sites.filter((s) => {
     const lvl = (s.tourism || {}).crowd || "中";
@@ -731,33 +782,56 @@ function drawMarkers() {
     if (state.mapFilter === "cold") return ["中", "低"].includes(lvl);
     return true;
   });
-  list.forEach((s) => {
-    const lvl = (s.tourism || {}).crowd || "中";
-    const color = CROWD_COLOR[lvl] || "#c9a227";
+  // 合并后重新检查中心间距，避免两组标记的外圈相交。
+  const groups = [];
+  for (const site of list) {
+    const group = {sites: [site], point: project(site.coord)};
+    let index;
+    while ((index = groups.findIndex(g => g.point.distanceTo(group.point) < 38)) !== -1) {
+      const other = groups.splice(index, 1)[0];
+      const n = group.sites.length, m = other.sites.length;
+      group.point = group.point.multiplyBy(n).add(other.point.multiplyBy(m)).divideBy(n + m);
+      group.sites.push(...other.sites);
+    }
+    groups.push(group);
+  }
+  for (const {sites, point} of groups) {
+    const site = sites[0];
+    const multiple = sites.length > 1;
+    const culture = state.showIch && sites.some(s => ich.has(s.name));
+    const color = CROWD_COLOR[site.tourism?.crowd] || "#c9a227";
+    const size = multiple ? 32 : culture ? 18 : 16;
     const icon = L.divIcon({
-      className: "",
-      html: `<span class="dot-icon" style="background:${color}"></span>`,
-      iconSize: [16, 16],
-      iconAnchor: [8, 8],
+      className: [multiple ? "site-count" : "", culture ? "ich-stop" : ""].join(" ").trim(),
+      html: multiple ? String(sites.length) : culture ? "非" : `<span class="dot-icon" style="background:${color}"></span>`,
+      iconSize: [size, size], iconAnchor: [size / 2, size / 2],
     });
-    const marker = L.marker(toDisplay(s.coord), { icon }).addTo(state.markerLayer);
-    marker.bindPopup(
-      `<b>${escapeHtml(s.name)}</b><span class="popup-crowd">人流 ${escapeHtml(lvl)}</span><br>` +
-        `<span style="color:#756c5b">${escapeHtml(s.era || "")}</span>` +
-        `<div class="popup-actions">` +
-        `<button onclick="window.__askSite('${s.id}')">讲讲这里</button>` +
-        `<button onclick="window.__routeTo('${s.id}')">怎么去</button>` +
-        `</div>`,
-      { maxWidth: 240 }
-    );
-  });
+    const title = multiple ? sites.length + " 处导览点，点击展开" : site.name;
+    const marker = L.marker(map.layerPointToLatLng(point), {icon, title}).addTo(state.markerLayer);
+    if (multiple && map.getZoom() < map.getMaxZoom()) {
+      marker.on("click", () => map.setView(marker.getLatLng(), Math.min(map.getZoom() + 2, map.getMaxZoom())));
+    } else {
+      marker.bindPopup('<div class="place-list">' + sites.map(s => sitePopup(s, ich.has(s.name))).join("") + '</div>',
+                       {maxWidth: 240, minWidth: 174});
+    }
+  }
+  state.busLayer.clearLayers();
+  if (map.getZoom() >= 16) addBusStops(groups.map(g => g.point), project);
 }
 
-const AREA_LABELS = [
-  ["澳门半岛", 22.2050, 113.5515],
-  ["氹仔", 22.1630, 113.5685],
-  ["路环", 22.1120, 113.5640],
-];
+function sitePopup(s, heritage) {
+  const coords = encodeURIComponent(s.coord.join(","));
+  return `<article><b>${escapeHtml(s.name)}</b><span class="popup-crowd">人流 ${escapeHtml(s.tourism?.crowd || "未知")}</span><br>
+    ${heritage ? "非遗实践点 · " : ""}${escapeHtml(s.era || "")}
+    <div class="popup-actions">
+      <button onclick="window.__askSite('${s.id}')">讲讲这里</button>
+      <button onclick="window.__routeTo('${s.id}')">怎么去</button>
+    </div>
+    <div class="external-maps">
+      <a href="https://www.google.com/maps/search/?api=1&query=${coords}" target="_blank" rel="noopener noreferrer">Google 地图 ↗</a>
+      <a href="https://maps.apple.com/?ll=${coords}&q=${encodeURIComponent(s.name)}" target="_blank" rel="noopener noreferrer">Apple 地图 ↗</a>
+    </div></article>`;
+}
 
 const ICH_PLACES = [
   ["妈阁庙", "妈阁庙"], ["大三巴哪吒庙", "哪吒庙"],
@@ -776,39 +850,15 @@ const BUS_STOPS = [
   ["澳门机场", 22.1595, 113.5745], ["关闸总站", 22.2138, 113.5465],
 ];
 
-function addAreaLabels() {
-  AREA_LABELS.forEach(([name, lat, lng]) => {
-    L.marker([lat, lng], {
-      interactive: false,
-      icon: L.divIcon({ className: "area-label", html: name, iconSize: [110, 20], iconAnchor: [55, 10] }), zIndexOffset: 1200,
-    }).addTo(state.areaLayer);
-  });
-}
-
-function addBusStops() {
+function addBusStops(occupied, project) {
   BUS_STOPS.forEach(([name, lat, lng]) => {
-    L.marker([lat, lng], {
+    const point = project([lat, lng]);
+    if (occupied.some(other => other.distanceTo(point) < 30)) return;
+    occupied.push(point);
+    L.marker(toDisplay([lat, lng]), {
       icon: L.divIcon({ className: "bus-stop", html: "巴", iconSize: [18, 18], iconAnchor: [9, 9] }),
     }).addTo(state.busLayer).bindTooltip(`巴士站 · ${name}`, { direction: "top", offset: [0, -8] });
   });
-}
-
-async function fetchPrecisePath(m) {
-  try {
-    const r = await fetch("/api/path", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        origin: [m.origin.coord[0], m.origin.coord[1]],
-        dest: [m.dest.coord[0], m.dest.coord[1]],
-      }),
-    });
-    const j = await r.json();
-    if (j.ok && j.coords && j.coords.length > 1 && state.routeLine) {
-      state.routeLine.setLatLngs(j.coords.map(([lon, lat]) => toDisplay([lat, lon])));
-      state.mapState.fitBounds(state.routeLine.getBounds().pad(0.2));
-    }
-  } catch (e) { /* 保留直线，不打断演示 */ }
 }
 
 function renderRouteLayer() {
@@ -818,11 +868,10 @@ function renderRouteLayer() {
   const pts = [m.origin.coord, ...(m.via || []).map((v) => v.coord), m.dest.coord].map(toDisplay);
   state.routeLayer = L.layerGroup().addTo(state.mapState);
   state.routeLine = L.polyline(pts, { color: "#b4552d", weight: 5, opacity: 0.85, lineJoin: "round" }).addTo(state.routeLayer);
-  fetchPrecisePath(m);
   const pin = (coord, label, color) =>
     L.circleMarker(coord, { radius: 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
       .addTo(state.routeLayer)
-      .bindTooltip(label, { permanent: true, direction: "top", offset: [0, -8] });
+      .bindTooltip(label, { permanent: true, direction: color === "#1f4e79" ? "bottom" : "top", offset: [0, color === "#1f4e79" ? 8 : -8] });
   pin(toDisplay(m.origin.coord), `出发 · ${m.origin.name}`, "#1f4e79");
   pin(toDisplay(m.dest.coord), `到达 · ${m.dest.name}`, "#b4552d");
   (m.via || []).forEach((v) => {
@@ -976,11 +1025,7 @@ function answerQuiz(card, qi, oi) {
 
 /* ───────────────────────── 设置 ───────────────────────── */
 function openSettings() {
-  $("#cfgKey").value = state.settings.key || "";
-  $("#cfgBase").value = state.settings.base || "";
-  $("#cfgModel").value = state.settings.model || "";
-  $("#cfgMode").value = state.settings.mode || "auto";
-  $("#cfgMap").value = state.settings.mapProvider || "amap-sat";
+  $("#cfgMap").value = state.settings.mapProvider || "amap-street";
   $("#settingsMask").classList.add("show");
 }
 
@@ -996,6 +1041,8 @@ function bindEvents() {
   $$(".nav-item").forEach((b) => (b.onclick = () => switchView(b.dataset.view)));
   $("#toggleSide").onclick = () => $("#sidebar").classList.toggle("show");
   $("#newChat").onclick = () => {
+    state.pending?.abort();
+    state.itinerary = null;
     $("#messages").innerHTML = "";
     const w = $("#welcome");
     if (w) w.style.display = "";
@@ -1003,6 +1050,9 @@ function bindEvents() {
     $("#input").focus();
   };
 
+  $("#send").onclick = (e) => {
+    if (state.pending) { e.preventDefault(); state.pending.abort(); }
+  };
   $("#composer").onsubmit = (e) => { e.preventDefault(); send($("#input").value); };
   $("#input").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("#input").value); }
@@ -1032,10 +1082,6 @@ function bindEvents() {
   $("#saveSettings").onclick = () => {
     state.settings = {
       ...state.settings,
-      key: $("#cfgKey").value.trim(),
-      base: $("#cfgBase").value.trim(),
-      model: $("#cfgModel").value.trim(),
-      mode: $("#cfgMode").value,
       mapProvider: $("#cfgMap").value,
     };
     saveSettings();
@@ -1043,43 +1089,9 @@ function bindEvents() {
     updateEnginePill("offline");
     if (state.mapState) {
       applyMapProvider();
-      drawMarkers();
       renderRouteLayer();
     }
   };
-  $("#clearKey").onclick = () => {
-    state.settings.key = "";
-    $("#cfgKey").value = "";
-    saveSettings();
-  };
-  $("#testKey").onclick = async () => {
-    const el = $("#testResult");
-    el.textContent = "正在连接…";
-    el.className = "test-result";
-    try {
-      const r = await fetch("/api/testkey", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          api_key: $("#cfgKey").value.trim(),
-          base_url: $("#cfgBase").value.trim(),
-          model: $("#cfgModel").value.trim(),
-        }),
-      });
-      const j = await r.json();
-      if (j.ok) {
-        el.textContent = `连接成功：${j.model}。保存后即可用模型回答。`;
-        el.className = "test-result ok";
-      } else {
-        el.textContent = `连接失败：${j.error}`;
-        el.className = "test-result bad";
-      }
-    } catch (e) {
-      el.textContent = "请求失败：" + e.message;
-      el.className = "test-result bad";
-    }
-  };
-
   bindSeg("themeSeg", "theme");
   bindSeg("daysSeg", "days");
   bindSeg("paceSeg", "pace");
@@ -1094,7 +1106,7 @@ function bindEvents() {
     };
   });
   $("#fitMap").onclick = () => {
-    if (state.mapState) state.mapState.setView([22.1935, 113.5405], 14);
+    if (state.mapState) state.mapState.fitBounds(state.sites.map(s => toDisplay(s.coord)), {padding: [28, 28]});
   };
 
   document.addEventListener("keydown", (e) => {

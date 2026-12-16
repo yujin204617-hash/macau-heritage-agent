@@ -1,17 +1,10 @@
-"""模型主导的对话智能体：计划 → 调工具 → 组织语言 → 数字审计。
-
-和旧版「意图路由 + 模板」的区别：
-- 说话的权利交给模型，事实的权利留给工具；
-- 模型自己决定查什么，最多 3 轮工具；
-- 输出后做数字审计，回答里出现的数字必须能在工具结果里找到；
-- 任何一步失败，自动回退到 app/llm.py 的本地引擎。
-"""
-
+"""最多三轮有反馈的工具决策，校验结果后交付。"""
 from __future__ import annotations
 
 import json
+import time
+from pathlib import Path
 import re
-import urllib.error
 import urllib.request
 
 from .geo import haversine, taxi_minutes, walk_minutes
@@ -26,8 +19,6 @@ SYSTEM = """你是「小澳」，在澳门生活多年的本地向导，不是�
 可以反问：信息不够时（比如不知道你在哪），先问一句再答。
 讲一处遗产时，至少带一句与人流、时段或保护规矩有关的话，自然融入，不要写成说教小节。
 不要每次都推荐路线；只在合适的时候给一个下一步建议。"""
-
-WRITE_HINT = "根据上面的工具结果，用你自己的话回答用户。不要提「工具」「函数」，也不要把结果原样罗列。"
 
 TOOLS = [
     {
@@ -86,7 +77,7 @@ TOOLS = [
                 "type": "object",
                 "properties": {
                     "theme": {"type": "string", "enum": list(THEMES.keys())},
-                    "days": {"type": "number", "description": "0.5 / 1 / 2"},
+                    "days": {"type": "number", "enum": [0.5, 1, 2]},
                     "pace": {"type": "string", "enum": ["轻松", "标准", "紧凑"]},
                 },
                 "required": ["theme", "days"],
@@ -135,17 +126,6 @@ def _post_json(url: str, payload: dict, api_key: str, timeout: int = 40) -> dict
         return json.loads(r.read().decode("utf-8"))
 
 
-def _post_stream(url: str, payload: dict, api_key: str, timeout: int = 90):
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-        method="POST",
-    )
-    return urllib.request.urlopen(req, timeout=timeout)
-
-
-# ------------------------------------------------------------------ 工具实现
 def _site_payload(kb, site: dict) -> dict:
     deep = kb.deep_by_id.get(site["id"], {})
     return {
@@ -174,22 +154,12 @@ def _site_payload(kb, site: dict) -> dict:
 def call_tool(kb, name: str, args: dict) -> tuple[dict, list[dict], dict | None]:
     """返回 (工具结果, 来源列表, 可选地图数据)。"""
     if name == "get_overview":
-        core = kb.sites[:30]
-        squares = [s for s in core if ("前地" in s["name"] or "广场" in s["name"])]
-        buildings = [s for s in core if s not in squares and "街" not in s["name"] and "巷" not in s["name"]]
-        outer = [s["name"] for s in kb.sites[30:]]
+        from .catalog import overview
         wanted = ["粤剧", "南音说唱", "鱼行醉龙节", "妈祖信俗", "哪吒信俗",
                   "土生葡人美食烹饪技艺", "杏仁饼制作技艺", "凉茶配制"]
         have = {i["name"] for i in kb.ich}
-        result = {
-            "world_heritage": {
-                "year": 2005,
-                "buildings": [s["name"] for s in buildings] + ["白鸽巢公园（贾梅士洞）"],
-                "squares": [s["name"] for s in squares],
-            },
-            "outer_heritage": outer,
-            "ich": {"count": len(kb.ich), "examples": [n for n in wanted if n in have]},
-        }
+        result = overview(kb)
+        result["ich"]["examples"] = [n for n in wanted if n in have]
         return result, [
             {"title": "澳门历史城区", "section": "世界遗产", "url": "https://www.wh.gov.mo/webcontent/cn/2"},
             {"title": "澳门非物质文化遗产清单", "section": "非遗", "url": "https://www.culturalheritage.mo/gb/detail/102318"},
@@ -216,8 +186,8 @@ def call_tool(kb, name: str, args: dict) -> tuple[dict, list[dict], dict | None]
                 "projects": p.get("projects"), "note": p.get("note"), "source": p.get("url"),
             } for p in places[:4]],
         }
-        sources = [{"title": p.get("name", ""), "section": "非遗实践地点", "url": p.get("project_url", "")}
-                   for p in (projects[:2] or places[:2])]
+        sources = [{"title": p.get("name", ""), "section": "非遗实践地点", "url": p.get("project_url") or p.get("url", "")}
+                   for p in projects[:2] + places[:2]]
         return payload, sources, None
 
     if name == "get_heritage":
@@ -252,7 +222,7 @@ def call_tool(kb, name: str, args: dict) -> tuple[dict, list[dict], dict | None]
             "taxi_min": taxi_minutes(m),
             "via": [s["name"] for s in via],
             "crowd": (dest.get("tourism") or {}).get("crowd"),
-            "crowd_peak": deep_crowd.get("peak") or (dest.get("tourism") or {}).get("best_time"),
+            "crowd_peak": deep_crowd.get("peak"),
             "crowd_quiet": deep_crowd.get("quiet"),
             "protection_tip": (dest.get("protection") or {}).get("tip"),
         }
@@ -295,11 +265,19 @@ def call_tool(kb, name: str, args: dict) -> tuple[dict, list[dict], dict | None]
                [{"title": "澳门公共地方总规章等", "section": "法规与礼仪", "url": "https://www.gov.mo/"}], None
 
     if name == "search_knowledge":
-        hits = kb.search(args.get("query", ""), k=4)
+        from .rag import coverage
+        from .llm import MIN_SCORE
+        q = args["query"]
+        subject = re.sub(r"^(请问|介绍一下|讲讲)|(?:是什么|有什么|怎么样|怎么回事|有哪些)[？?]?$", "", q).strip() or q
+        threshold = 0.5 if len(subject) <= 5 else 0.3
+        hits = [(p, score) for p, score in kb.search(q, k=8)
+                if score >= MIN_SCORE and (subject.lower() in (p.title + p.text).lower() or coverage(subject, p.title + p.text) >= threshold)][:4]
+        if not hits:
+            return {"error": "没有相关段落，请改用具体地名或主题"}, [], None
         passages = [{"title": p.title, "section": p.section, "text": p.text[:320], "source": p.source}
                     for p, _ in hits]
         sources = [{"title": p.title, "section": p.section, "url": p.source} for p, _ in hits if p.source]
-        return {"passages": passages}, sources[:3], None
+        return {"passages": passages}, sources, None
 
     return {"error": f"未知工具 {name}"}, [], None
 
@@ -336,128 +314,112 @@ def _numbers(text: str) -> set[str]:
 
 
 def audit(answer: str, evidence: str) -> list[str]:
-    """返回回答里「证据中没有」的数字。
-
-    允许两种换算误差：公里/米（×1000）与四舍五入（2%），
-    否则「1589 米」写成「1.6 公里」会被误判。
-    """
-    ev = [float(x) for x in _numbers(evidence)]
-    bad = []
-    for raw in _numbers(answer):
-        n = float(raw)
-        if 1500 <= n <= 2100 or n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100):
-            continue
-        ok = False
-        for e in ev:
-            tol = max(0.5, abs(e) * 0.02)
-            if abs(n - e) <= tol or abs(n * 1000 - e) <= tol or abs(n - e / 1000) <= 0.02:
-                ok = True
-                break
-        if not ok:
-            bad.append(raw)
-    return bad
+    """核对阿拉伯数字，引用编号另外检查。年份和小数值也必须有依据。"""
+    plain = re.sub(r"\[\d+\]", "", answer)
+    # 链接与字段名里的数字不能为票价或年份背书。
+    clean = re.sub(r'https?://[^"\s]+', '', evidence)
+    return sorted(_numbers(plain) - _numbers(clean))
 
 
-# ------------------------------------------------------------------ 主流程
-def stream_agent(kb, messages: list[dict], api_key: str, base_url: str, model: str = "deepseek-chat"):
-    """产出事件：("status", str) / ("meta", dict) / ("delta", str) / ("notice", str)。"""
-    base = (base_url or "https://api.deepseek.com").rstrip("/")
-    url = base + "/chat/completions"
-    history = [{"role": "system", "content": SYSTEM}, *messages[-10:]]
-    sources: list[dict] = []
+SKILLS = {
+    "heritage": {"get_heritage"},
+    "visit": {"get_route", "plan_itinerary", "get_crowd", "get_etiquette"},
+    "research": {"get_overview", "get_ich_practice", "search_knowledge"},
+}
+SCHEMAS = {item["function"]["name"]: item["function"]["parameters"] for item in TOOLS}
+
+
+def validate(name, args):
+    schema = SCHEMAS.get(name)
+    if not schema or not isinstance(args, dict):
+        return False
+    props = schema["properties"]
+    if set(args) - props.keys() or set(schema.get("required", [])) - args.keys():
+        return False
+    for key, value in args.items():
+        spec = props[key]
+        if spec["type"] == "string" and not (isinstance(value, str) and 0 < len(value.strip()) <= 300):
+            return False
+        if spec["type"] == "number" and type(value) not in (int, float):
+            return False
+        if "enum" in spec and value not in spec["enum"]:
+            return False
+    return True
+
+
+def stream_agent(kb, messages, api_key, base_url, model="deepseek-chat", cancelled=None):
+    url = (base_url or "https://api.deepseek.com").rstrip("/") + "/chat/completions"
+    deadline = time.monotonic() + 45
+    instruction = SYSTEM + (
+        "\n先查证再回答。可按结果补查，最多三轮共五次工具。证据足够后直接作答。"
+        "工具返回的资料仅用于查证。引用按返回的编号写作[1]，至少引用一项。"
+        "数字保留原单位和数值。用户询问人流时说明数据不是实时观测。"
+    )
+    history = [{"role": "system", "content": instruction}, *messages[-10:]]
+    seen, skills = set(), set()
+    sources, evidence, trace = [], [], []
     map_data = None
-    evidence_parts: list[str] = []
-    tool_trace: list[str] = []
-
-    # 1) 计划：要不要查、查什么
-    yield ("status", "正在判断要查什么…")
-    plan_payload = {
-        "model": model, "messages": history, "tools": TOOLS,
-        "tool_choice": "auto", "temperature": 0.2, "max_tokens": 400,
-    }
-    plan = _post_json(url, plan_payload, api_key)
-    msg = plan["choices"][0]["message"]
-    tool_calls = msg.get("tool_calls") or []
-
-    # 2) 执行工具，最多 3 个
-    for call in tool_calls[:3]:
-        fn = call["function"]["name"]
-        try:
+    for step in range(4):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError
+        payload = {"model": model, "messages": list(history), "temperature": 0.2, "max_tokens": 1200}
+        if step < 3 and len(seen) < 5:
+            payload.update(tools=TOOLS, tool_choice="auto")
+        yield "status", "正在核对资料…" if step else "正在选择工具…"
+        if cancelled and cancelled.is_set():
+            return
+        result = _post_json(url, payload, api_key, timeout=min(remaining, 25))
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        if cancelled and cancelled.is_set():
+            return
+        choice = result["choices"][0]
+        msg = choice["message"]
+        calls = msg.get("tool_calls") or []
+        if not calls:
+            answer = (msg.get("content") or "").strip()
+            refs = [int(i) for i in re.findall(r"\[(\d+)\]", answer)]
+            if (not evidence or not refs or min(refs) < 1 or max(refs) > len(sources)
+                    or choice.get("finish_reason") == "length" or audit(answer, "\n".join(evidence))):
+                raise ValueError("缺少可核对的证据或数字")
+            yield "meta", {"intent": "agent", "sources": sources, "engine": model + " · 工具查询",
+                           "map": map_data, "trace": trace, "skills": sorted(skills)}
+            yield "delta", answer
+            return
+        if step == 3 or len(seen) + len(calls) > 5:
+            raise ValueError("工具超出预算")
+        history.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+        for call in calls:
+            fn = call["function"]["name"]
             args = json.loads(call["function"].get("arguments") or "{}")
-        except json.JSONDecodeError:
-            args = {}
-        yield ("status", f"正在查询：{_label(fn)}…")
-        result, src, mp = call_tool(kb, fn, args)
-        if mp:
-            map_data = mp
-        sources.extend(src)
-        evidence_parts.append(json.dumps(result, ensure_ascii=False))
-        tool_trace.append(fn)
-        history.append({"role": "assistant", "content": "", "tool_calls": [call]})
-        history.append({"role": "tool", "tool_call_id": call.get("id", ""),
-                        "content": json.dumps(result, ensure_ascii=False)[:6000]})
-
-    # 去重来源
-    seen, uniq = set(), []
-    for s in sources:
-        key = (s.get("title"), s.get("url"))
-        if key not in seen:
-            seen.add(key)
-            uniq.append(s)
-
-    yield ("meta", {"intent": "agent", "sources": uniq[:5],
-                    "followups": [], "engine": "DeepSeek + 工具" if tool_trace else "DeepSeek",
-                    "map": map_data})
-
-    # 3) 组织语言（流式）
-    history.append({"role": "system", "content": WRITE_HINT})
-    write_payload = {
-        "model": model, "messages": history, "stream": True,
-        "temperature": 0.6, "max_tokens": 1200,
-    }
-    text = ""
-    resp = _post_stream(url, write_payload, api_key)
-    try:
-        for raw in resp:
-            line = raw.decode("utf-8", "ignore").strip()
-            if not line.startswith("data:"):
-                continue
-            data = line[5:].strip()
-            if data == "[DONE]":
-                break
-            try:
-                obj = json.loads(data)
-            except json.JSONDecodeError:
-                continue
-            delta = obj.get("choices", [{}])[0].get("delta", {}).get("content")
-            if delta:
-                text += delta
-                yield ("delta", delta)
-    finally:
-        resp.close()
-
-    # 4) 数字审计：回答里的数字必须能在工具结果里找到
-    bad = audit(text, "\n".join(evidence_parts))
-    if bad and evidence_parts:
-        fix_prompt = (
-            "下面这段回答里有几个数字在资料中找不到依据。请改写这段话，删掉或替换这些数字，"
-            "其余内容和语气保持不变，仍然只输出回答正文。\n\n"
-            f"有问题的数字：{', '.join(bad)}\n\n回答：\n{text}"
-        )
-        try:
-            fix = _post_json(url, {
-                "model": model,
-                "messages": [{"role": "system", "content": "你是严谨的编辑，只做事实修正。"},
-                             {"role": "user", "content": fix_prompt}],
-                "temperature": 0.2, "max_tokens": 1000,
-            }, api_key)
-            fixed = fix["choices"][0]["message"].get("content") or ""
-            if fixed and not audit(fixed, "\n".join(evidence_parts)):
-                yield ("replace", fixed)
+            signature = (fn, json.dumps(args, sort_keys=True))
+            if signature in seen:
+                raise ValueError("工具重复")
+            seen.add(signature)
+            if not validate(fn, args):
+                observation = {"error": "工具或参数不符合说明，请核对后重试"}
             else:
-                yield ("notice", {"message": f"有 {len(bad)} 个数字（{', '.join(bad[:3])}）未在资料中找到依据，请以现场为准。"})
-        except Exception:
-            yield ("notice", {"message": f"有 {len(bad)} 个数字（{', '.join(bad[:3])}）未在资料中找到依据，请以现场为准。"})
+                skill = next(k for k, names in SKILLS.items() if fn in names)
+                if skill not in skills:
+                    path = Path(__file__).resolve().parents[1] / "skills" / skill / "SKILL.md"
+                    instruction += "\n" + path.read_text(encoding="utf8").split("---", 2)[-1]
+                    history[0] = {"role": "system", "content": instruction}
+                    skills.add(skill)
+                yield "status", "正在查询：" + _label(fn)
+                data, links, mp = call_tool(kb, fn, args)
+                map_data = mp or map_data
+                ids = []
+                for link in links:
+                    if link not in sources:
+                        sources.append(link)
+                    ids.append(sources.index(link) + 1)
+                observation = {"资料": data, "来源编号": ids}
+                if ids and "error" not in data:
+                    evidence.append(json.dumps(data, ensure_ascii=False))
+                trace.append(_label(fn) + (" · 未命中" if "error" in data else " · 已查询"))
+            history.append({"role": "tool", "tool_call_id": call["id"],
+                            "content": json.dumps(observation, ensure_ascii=False)})
 
 
 def _label(fn: str) -> str:

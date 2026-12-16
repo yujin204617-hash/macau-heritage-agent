@@ -184,6 +184,10 @@ def answer_route(kb, query: str) -> dict:
             theme = {"美食": "美食寻味", "非遗": "非遗体验", "摄影": "摄影漫步", "亲子": "亲子半日"}[key]
     plan = build_route(kb, theme=theme, days=days, pace="标准")
 
+    return format_plan(plan)
+
+
+def format_plan(plan):
     md = [
         f"### {plan['title']}",
         f"{plan['desc']}",
@@ -199,7 +203,6 @@ def answer_route(kb, query: str) -> dict:
             else:
                 md.append(f"- {b['time']}　📍 {b['title']}（{b['duration']} 分钟）")
         md.append("")
-    md.append("**这条路线为什么这样排**：按地理位置顺路串联，避免来回折返；把最耗体力的段落放在上午，午后留出缓冲。")
     total_walk = sum(d["walk_minutes"] for d in plan["days"])
     md.append(f"全程步行约 {total_walk} 分钟（估算），穿一双好走的鞋。")
     md.append("")
@@ -213,16 +216,20 @@ def answer_route(kb, query: str) -> dict:
     }
 
 
-def answer_stats(kb, passages) -> dict:
+def answer_stats(kb, passages, query="") -> dict:
+    year = re.search(r"20\d{2}", query)
+    rows = [s for s in kb.stats if not year or year[0] in s.get("period", "")]
+    if not rows:
+        return answer_unknown()
     md = ["### 澳门旅游的几个关键数字", ""]
-    for s in kb.stats[:5]:
+    for s in rows[:5]:
         md.append(f"- **{s['label']}**：{s['value']}（{s.get('period','')}）")
         if s.get("note"):
             md.append(f"  - {s['note']}")
-    md += ["", "**读数**：数字背后是两个事实——旅游是澳门的支柱产业，而历史城区只有 0.16 平方公里核心区，所有客流都压在这片街区上。"]
+    md += ["", "全澳入境人次不代表历史城区某个点位的实时人流。"]
     return {
         "answer": "\n".join(md),
-        "sources": _src_list(passages, [{"title": s["label"], "section": s.get("period", ""), "url": s.get("source", "")} for s in kb.stats[:2]]),
+        "sources": _src_list(passages, [{"title": s["label"], "section": s.get("period", ""), "url": s.get("source", "")} for s in rows[:5]]),
         "followups": _followups("stats"),
         "intent": "stats",
     }
@@ -249,7 +256,7 @@ def answer_unknown() -> dict:
     return {
         "answer": (
             "这个问题我手上的资料没有覆盖，我不想编一个答案给你。\n\n"
-            "目前我比较有把握的是：澳门历史城区的 38 处遗产与 20 份深度档案、66 项非遗、"
+            "目前我比较有把握的是：澳门的 38 处导览点与 20 份深度档案、66 项非遗、"
             "35 道美食、35 条街道与民生规矩、旅游与人流数据，以及「我在 A，想去 B」的交通方案。\n\n"
             "你可以换个问法，或者直接问我「澳门文化遗产有哪些」「详细讲讲大三巴」"
             "「我在妈阁庙，怎么去大三巴」「哪里人少一点」。"
@@ -272,13 +279,11 @@ def _is_overview(query: str) -> bool:
 
 def answer_overview(kb) -> dict:
     """把「澳门文化遗产」讲成三层，而不是把检索片段倒出来。"""
-    core = kb.sites[:30]
-    outer = kb.sites[30:]
-    squares = [s for s in core if ("前地" in s["name"] or "广场" in s["name"])]
-    buildings = [s for s in core if s not in squares and "街" not in s["name"] and "巷" not in s["name"]]
-    bnames = "、".join(s["name"] for s in buildings) + "、白鸽巢公园（贾梅士洞）"
-    snames = "、".join(s["name"] for s in squares)
-    onames = "、".join(s["name"] for s in outer)
+    from .catalog import overview
+    data = overview(kb)
+    bnames = "、".join(data["world_heritage"]["buildings"])
+    snames = "、".join(data["world_heritage"]["squares"])
+    onames = "、".join(data["outer_heritage"])
     wanted = ["粤剧", "南音说唱", "鱼行醉龙节", "妈祖信俗", "哪吒信俗",
               "土生葡人美食烹饪技艺", "杏仁饼制作技艺", "凉茶配制"]
     have = {i["name"] for i in kb.ich}
@@ -293,13 +298,13 @@ def answer_overview(kb) -> dict:
         f"- 建筑：{bnames}。",
         f"- 8 个前地：{snames}。",
         "",
-        "**二、历史城区之外**",
+        "**二、其他导览点**",
         "",
-        f"{onames}。这些不在核心区，但同样属于澳门文化遗产，也更容易避开人流。",
+        f"{onames}。可结合游览时间另行安排。",
         "",
         "**三、非物质文化遗产**",
         "",
-        f"官方清单 98 项，我重点整理了 {len(kb.ich)} 项：{ich_names}，"
+        f"官方清单 {data['ich']['count']} 项，我重点整理了 {len(kb.ich)} 项：{ich_names}，"
         "还有神像雕刻、搭棚、戏棚搭建、凉茶、饼食等手艺与节庆。",
         "",
         "想细看哪一层？我可以按建筑、前地、非遗或路线继续讲。",
@@ -403,8 +408,13 @@ def _answer_zh(kb, query: str) -> dict:
     from . import deep as deepmod
     from .trip import compose_trip
 
+    from .guide import direct
+    result = direct(kb, query)
+    if result:
+        return result
+
     # 0) 先看是不是「我在 A，想去 B」——这类问题优先级最高
-    trip = compose_trip(kb, query)
+    trip = compose_trip(kb, query) if re.search(r"去|到|走|从|距离|多远|导航|交通|打车|前往|步行|路线|巴士", query) else None
     if trip:
         return trip
 
@@ -481,7 +491,7 @@ def _answer_zh(kb, query: str) -> dict:
     if intent == "route":
         return answer_route(kb, query)
     if intent == "stats":
-        return answer_stats(kb, passages)
+        return answer_stats(kb, passages, query)
     if intent == "protection":
         return answer_protection(kb, passages, query)
     if intent == "food":
@@ -495,14 +505,16 @@ def _answer_zh(kb, query: str) -> dict:
         md = [
             "### 澳门的非物质文化遗产",
             "",
-            "截至 2026 年 8 月，澳门非遗**清单 98 项、名录 24 项、国家级 11 项**；"
+            f"截至 2026 年 8 月，澳门非遗**清单 {len(kb.ich_practice['projects'])} 项、名录 24 项、国家级 11 项**；"
             f"我重点整理了其中 {len(kb.ich)} 项，先看几项：",
             "",
         ]
         for i in kb.ich[:8]:
             md.append(f"- **{i['name']}**（{i.get('level','')}）：{i.get('summary','')[:50]}")
         md += ["", "其中不少可以「现场体验」，比如凉茶、杏仁饼制作、粤剧折子戏。想细聊哪一项，直接报名字。"]
-        return {"answer": "\n".join(md), "sources": _src_list(passages), "followups": _followups("ich"), "intent": "ich"}
+        return {"answer": "\n".join(md), "sources": [
+            {"title": "澳门非遗清单", "section": "清单", "url": "https://www.culturalheritage.mo/gb/detail/102318"},
+            *_src_list(passages)], "followups": _followups("ich"), "intent": "ich"}
 
     return answer_general(kb, query, passages)
 

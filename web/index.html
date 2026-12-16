@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>澳遗智游 · 澳门文化遗产智能体</title>
-<meta name="description" content="一个能溯源、双视角、可离线的澳门文化遗产智能体" />
+<title>澳遗智游 · 公开体验版</title>
+<meta name="description" content="一个能溯源、双视角、基于知识库的澳门文化遗产智能体" />
 <link rel="stylesheet" href="/static/vendor/leaflet.css" />
 <link rel="stylesheet" href="/static/styles.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f4e79'/%3E%3Cpath d='M32 14c9 9 9 27 0 36-9-9-9-27 0-36z' fill='none' stroke='%23f7f3ea' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c9a227'/%3E%3C/svg%3E" />
@@ -44,8 +44,8 @@
         <span class="dot" id="kbDot"></span>
         <span id="kbStat">正在加载知识库…</span>
       </div>
-      <button class="link-btn" id="openSettings" data-i18n="settings">模型设置</button>
-      <div class="foot-note" data-i18n="foot">本地运行 · 数据不出本机</div>
+      <button class="link-btn" id="openSettings" data-i18n="settings">地图与分享</button>
+      <div class="foot-note" data-i18n="foot">公开体验版 · 请勿输入个人信息</div>
     </div>
   </aside>
 
@@ -62,8 +62,8 @@
           <option value="en">English</option>
           <option value="pt">Português</option>
         </select>
-        <span class="pill" id="enginePill"><span class="dot"></span> 本地知识库</span>
-        <button class="icon-btn" id="openSettings2" title="模型设置">⚙</button>
+        <span class="pill" id="enginePill"><span class="dot"></span> 公开体验版</span>
+        <button class="icon-btn" id="openSettings2" title="地图与分享">⚙</button>
       </div>
     </header>
 
@@ -104,6 +104,7 @@
 
           <div class="chips" id="quickChips">
             <span class="chips-label">试着问：</span>
+            <button class="chip" data-prompt="我在议事亭前地，只有90分钟，想看大三巴和哪吒庙，怎么安排？">90 分钟逛三站</button>
             <button class="chip" data-prompt="从关闸到议事亭前地怎么走？">关闸怎么进城</button>
             <button class="chip" data-prompt="十月初五日街有什么故事？">冷门老街的故事</button>
             <button class="chip" data-prompt="在澳门要注意什么规矩？">本地规矩</button>
@@ -127,7 +128,7 @@
           <button type="submit" class="send" id="send" title="发送">↑</button>
         </form>
         <div class="composer-hint">
-          <span id="engineHint">回答基于本地知识库，标注来源；不确定时会直说。</span>
+          <span id="engineHint">回答基于公开体验版，标注来源；不确定时会直说。</span>
           <span class="hint-right">Enter 发送 · Shift+Enter 换行</span>
         </div>
       </div>
@@ -147,7 +148,7 @@
     <section class="view" id="view-map">
       <div class="view-head">
         <h2>地图</h2>
-        <p>卫星 / 矢量地图随时切换（高德、Esri、离线示意）。红点是热区、绿点是冷区，点标记看看点与人流；问过路之后，路线会画在这里。</p>
+        <p>点击数字展开附近的导览点，选择地点可查看人流估算，或在 Google 和 Apple 地图中打开。</p>
       </div>
       <div class="map-toolbar">
         <div class="seg" id="mapFilter">
@@ -156,6 +157,8 @@
           <button data-v="cold">冷区</button>
         </div>
         <button class="btn-ghost" id="ichToggle">非遗点</button>
+        <select class="map-style" id="mapStyle" aria-label="切换地图底图"></select>
+        <button class="btn-ghost" id="streetDetail">街道与房屋</button>
         <button class="btn-ghost" id="fitMap">回到全城</button>
         <span class="map-note" id="mapNote">问一句「我在妈阁庙，怎么去大三巴」，这里会出现路线</span>
       </div>
@@ -229,7 +232,7 @@
       <div class="about-grid">
         <div class="about-card">
           <h3>一句话</h3>
-          <p>一个跑在本地、能溯源、带双视角的澳门文化遗产智能体：既服务游客，也把「保护」放进每一次回答里。</p>
+          <p>一个能溯源、带双视角的澳门文化遗产智能体：既服务游客，也把「保护」放进每一次回答里。</p>
         </div>
         <div class="about-card">
           <h3>为什么做</h3>
@@ -292,29 +295,21 @@
 <div class="modal-mask" id="settingsMask">
   <div class="modal settings-modal">
     <button class="icon-btn modal-close" id="closeSettings">✕</button>
-    <h2>模型设置</h2>
-    <p class="muted">不填 Key 也能用：走本地资料，完全离线。填入 DeepSeek Key 后，回答由大模型组织语言，但事实仍来自本地资料。</p>
-    <label>DeepSeek API Key<input id="cfgKey" type="password" placeholder="sk-..." autocomplete="off" /></label>
-    <label>API Base<input id="cfgBase" type="text" placeholder="https://api.deepseek.com" /></label>
-    <label>模型<input id="cfgModel" type="text" placeholder="deepseek-chat" /></label>
-    <label>模式
-      <select id="cfgMode">
-        <option value="auto">自动（有 Key 用模型，无 Key 用本地）</option>
-        <option value="offline">强制离线（演示更稳）</option>
-      </select>
-    </label>
+    <h2>地图与分享</h2>
+    <p>公开体验版使用项目知识库回答。对话将发送到服务器处理，请勿输入个人信息。</p>
+    <a href="/share.png" target="_blank" rel="noopener">打开分享二维码</a>
     <label>地图底图
       <select id="cfgMap">
-        <option value="amap-sat">卫星地图（高德，需联网）</option>
-        <option value="amap-street">矢量地图（高德街道，需联网）</option>
-        <option value="esri">Esri 卫星影像（需联网）</option>
-        <option value="schematic">离线示意底图（断网可用）</option>
+        <option value="buildings">高清街区 · 建筑轮廓</option>
+        <option value="amap-street">高德街道</option>
+        <option value="amap-sat">高德卫星 · 路名</option>
+        <option value="amap-image">高德卫星 · 纯影像</option>
+        <option value="esri">Esri 卫星影像</option>
+        <option value="schematic">离线示意图</option>
       </select>
     </label>
     <p class="muted" style="font-size:11px;margin:6px 0 0">实景底图需要网络；断网时会自动退回示意底图。若长期使用，建议申请高德或 Esri 的正式 Key。</p>
     <div class="modal-actions">
-      <button class="btn-ghost" id="testKey">测试连接</button>
-      <button class="btn-ghost" id="clearKey">清除 Key</button>
       <button class="btn-primary" id="saveSettings">保存</button>
     </div>
     <p class="test-result" id="testResult"></p>
@@ -322,6 +317,9 @@
 </div>
 
 <script src="/static/vendor/leaflet.js"></script>
+<script src="/static/vendor/maplibre-gl.js"></script>
+<script src="/static/vendor/leaflet-maplibre-gl.js"></script>
+<script src="/static/street-map.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

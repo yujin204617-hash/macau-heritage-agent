@@ -88,7 +88,7 @@ def _hm(base: datetime, minutes: int) -> str:
     return (base + timedelta(minutes=minutes)).strftime("%H:%M")
 
 
-def build_route(kb, theme: str = "世遗精华", days: float = 1, pace: str = "标准", start_time: str | None = None) -> dict:
+def build_route(kb, theme: str = "世遗精华", days: float = 1, pace: str = "标准", start_time: str | None = None, *, stops=None, budget=None) -> dict:
     theme = theme if theme in THEMES else "世遗精华"
     pace_cfg = PACE.get(pace, PACE["标准"])
     tpl = THEMES[theme]
@@ -96,7 +96,9 @@ def build_route(kb, theme: str = "世遗精华", days: float = 1, pace: str = "�
 
     # 半天只取第一天前半段，保证不赶
     day_plans: list[list[str]] = []
-    if days <= 0.5:
+    if stops:
+        day_plans = [stops]
+    elif days <= 0.5:
         day_plans = [tpl.get("half") or tpl["day1"][:5]]
     elif days <= 1:
         day_plans = [tpl["day1"]]
@@ -108,6 +110,7 @@ def build_route(kb, theme: str = "世遗精华", days: float = 1, pace: str = "�
     for di, ids in enumerate(day_plans):
         if di > 0:
             clock = datetime.strptime(pace_cfg["start"], "%H:%M")
+        begin = clock
         blocks = []
         prev_coord = None
         walked_total = 0
@@ -128,6 +131,13 @@ def build_route(kb, theme: str = "世遗精华", days: float = 1, pace: str = "�
                 clock += timedelta(minutes=walk)
                 walked_total += walk
             dwell = round(int(site.get("tourism", {}).get("duration_min", 40)) * pace_cfg["dwell"])
+            if budget:
+                remaining = budget - int((clock - begin).total_seconds() / 60)
+                reserve = sum(walk_minutes(site_map[a]["coord"], site_map[b]["coord"]) + 10
+                              for a, b in zip(ids[si:], ids[si+1:]))
+                if remaining < reserve + 10:
+                    raise ValueError("时间不足")
+                dwell = min(dwell, remaining - reserve)
             blocks.append({
                 "time": clock.strftime("%H:%M"),
                 "type": "site",
@@ -144,33 +154,48 @@ def build_route(kb, theme: str = "世遗精华", days: float = 1, pace: str = "�
             # 午餐：一日以上，走到 11:20–13:40 之间时插入（半日行程不建议排午餐）
             minutes = clock.hour * 60 + clock.minute
             if (
-                di == 0
-                and days > 0.5
+                days > 0.5
                 and not any(b["type"] == "meal" for b in blocks)
-                and 11 * 60 + 20 <= minutes <= 13 * 60 + 40
+                and 11 * 60 + 20 <= minutes <= 14 * 60
             ):
                 m = MEALS["lunch"]
                 blocks.append({"time": clock.strftime("%H:%M"), "type": "meal", "title": m["title"],
                                "duration": m["duration"], "note": m["note"]})
                 clock += timedelta(minutes=m["duration"])
 
-        # 一日以上：补一个傍晚段落，避免行程在下午三点就结束
+        # 每天独立安排午餐。白天结束过早时直接结束，避免强行等到傍晚。
         if days > 0.5 and blocks:
-            clock = max(clock, datetime.strptime("17:30", "%H:%M"))
-            if theme == "美食寻味":
-                m = MEALS["dinner"]
-                blocks.append({"time": clock.strftime("%H:%M"), "type": "meal", "title": m["title"],
-                               "duration": m["duration"], "note": m["note"]})
-                clock += timedelta(minutes=m["duration"])
-            else:
-                blocks.append({
-                    "time": clock.strftime("%H:%M"),
-                    "type": "evening",
-                    "title": "老城夜色 · 自由活动",
-                    "duration": 90,
-                    "note": "亮灯后议事亭前地—岗顶一带人少很多；可回看白天没进的教堂，或找一家本地茶餐厅吃晚饭。",
-                })
-                clock += timedelta(minutes=90)
+            if not any(b["type"] == "meal" for b in blocks) and clock.hour < 14:
+                lunch = max(clock, datetime.strptime("11:30", "%H:%M"))
+                if lunch > clock:
+                    blocks.append({"time": clock.strftime("%H:%M"), "type": "free",
+                                   "title": "自由活动 · 午餐前休息",
+                                   "duration": int((lunch - clock).total_seconds() / 60)})
+                blocks.append({"time": lunch.strftime("%H:%M"), "type": "meal",
+                               "title": "午餐 · 就近自选", "duration": 60})
+                clock = lunch + timedelta(minutes=60)
+            evening = datetime.strptime("17:30", "%H:%M")
+            if evening - clock < timedelta(hours=2):
+                if clock < evening:
+                    blocks.append({"time": clock.strftime("%H:%M"), "type": "free",
+                                   "title": "自由活动 · 休息或自行探索",
+                                   "duration": int((evening - clock).total_seconds() / 60),
+                                   "note": "当天的推荐参观已结束，可提前返程，傍晚活动自选。"})
+                    clock = evening
+                if theme == "美食寻味":
+                    m = MEALS["dinner"]
+                    blocks.append({"time": clock.strftime("%H:%M"), "type": "meal", "title": m["title"],
+                                   "duration": m["duration"], "note": m["note"]})
+                    clock += timedelta(minutes=m["duration"])
+                else:
+                    blocks.append({
+                        "time": clock.strftime("%H:%M"),
+                        "type": "evening",
+                        "title": "老城夜色 · 自由活动",
+                        "duration": 90,
+                        "note": "亮灯后议事亭前地—岗顶一带人少很多；可回看白天没进的教堂，或找一家本地茶餐厅吃晚饭。",
+                    })
+                    clock += timedelta(minutes=90)
 
         out_days.append({
             "label": f"第 {di + 1} 天" if days > 1 else ("半日" if days <= 0.5 else "一日"),

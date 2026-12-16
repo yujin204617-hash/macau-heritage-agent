@@ -350,6 +350,7 @@ a { color: var(--blue); }
 }
 .map-note { font-size: 11.5px; color: var(--muted); }
 #map {
+  position: relative; isolation: isolate; z-index: 0;
   height: calc(100vh - 250px); min-height: 420px;
   margin: 0 40px 32px; border-radius: 14px; overflow: hidden;
   border: 1px solid var(--line); background: #e9e1cf;
@@ -617,4 +618,39 @@ a { color: var(--blue); }
   body, .main { background: #fff; }
   .route-head { background: #fff !important; color: #000 !important; border: 1px solid #ccc; }
   .route-head .print { display: none; }
+}
+
+.guide-trace { color: var(--muted); font-size: 12px; line-height: 1.8; }
+.guide-trace summary { cursor: pointer; color: var(--blue-2); }
+.guide-trace[open] { flex-basis: 100%; padding: 8px 12px; background: var(--paper-3); border-radius: 10px; }
+
+.map-style { color: var(--blue-ink); font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--paper); border-radius: 9px; padding: 8px; }
+#map .site-count {
+  display: grid; place-items: center; border: 2px solid white; border-radius: 50%;
+  font: 600 13px var(--sans); background: #19496c; color: white;
+  box-shadow: 0 1px 6px #142f4640; box-sizing: border-box;
+}
+#map .site-count.ich-stop { background: #74458c; }
+#map .external-maps { display: flex; gap: 12px; margin-top: 10px; font-size: 12px; }
+#map .external-maps a { color: var(--blue); text-decoration: underline; }
+#map .place-list { max-height: 200px; overflow-y: auto; }
+#map .place-list article + article { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 820px) {
+  #map { margin: 0 14px 24px; height: 58dvh; min-height: 320px; }
+  .map-toolbar { padding: 0 14px 12px; gap: 8px; }
+  .settings-modal { padding: 22px 18px; }
+  .settings-modal select, .settings-modal input { min-width: 0; max-width: 100%; }
+  .settings-modal .modal-actions { flex-wrap: wrap; }
+}
+
+#map .leaflet-gl-layer, #map .maplibregl-canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+#map .maplibregl-control-container { display: none; }
+#map .map-credit a { pointer-events: auto; color: #204765; }
+#map .map-credit { max-width: calc(100% - 16px); }
+#streetDetail { color: var(--blue); border-color: currentColor; }
+
+.street-loading {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 500;
+  background: white; padding: 8px 14px; font-size: 13px; color: var(--blue);
+  border-radius: 20px; white-space: nowrap; box-shadow: 0 2px 10px #19375024; pointer-events: none;
 }
