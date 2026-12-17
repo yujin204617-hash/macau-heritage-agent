@@ -40,6 +40,17 @@ class QuotaTests(unittest.TestCase):
         self.client.cookies.clear()
         self.assertEqual(self.client.get("/api/quota").json()["remaining"], 5)
 
+    def test_no_cost_edits(self):
+        self.client.get("/api/quota")
+        req = dict(deepseek=True, lang="zh", messages=[dict(role="user",content="改成一个半小时，不去哪吒庙")],
+                   itinerary=dict(minutes=150,required=["ruins-st-paul","na-tcha-temple"],start="11:00"))
+        response = self.client.post("/api/chat",json=req).text
+        self.assertIn('"minutes": 90',response)
+        self.assertIn('"excluded": ["na-tcha-temple"]',response)
+        self.assertIn("无法核实",self.ask("大三巴明天临时关闭吗？"))
+        self.post.assert_not_called()
+        self.assertEqual(self.client.get("/api/quota").json()["remaining"],5)
+
     def test_concurrent(self):
         with ThreadPoolExecutor(10) as pool:
             self.assertEqual(sum(pool.map(lambda i: ai.quota("same", True)[1], range(20))), 5)

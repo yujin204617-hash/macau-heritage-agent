@@ -313,12 +313,49 @@ def _numbers(text: str) -> set[str]:
     return out
 
 
-def audit(answer: str, evidence: str) -> list[str]:
+def audit(answer: str, evidence: str, sites=()) -> list[str]:
     """核对阿拉伯数字，引用编号另外检查。年份和小数值也必须有依据。"""
     plain = re.sub(r"\[\d+\]", "", answer)
     # 链接与字段名里的数字不能为票价或年份背书。
     clean = re.sub(r'https?://[^"\s]+', '', evidence)
-    return sorted(_numbers(plain) - _numbers(clean))
+    errors = _numbers(plain) - _numbers(clean)
+    # Check explicit ownership of dates, including local aliases and named construction events.
+    clauses = re.split(r"[，。；！？\n]", clean)
+    for subject, year in re.findall(r"([\u4e00-\u9fffA-Za-z]{1,24}?)(?:建于|始建于|于|在)(\d{4})年", plain):
+        if any(re.search(re.escape(subject) + r"(?:建于|始建于|于|在)\d{4}年", c) for c in clauses):
+            if not any(subject in c and year in c for c in clauses):
+                errors.add(year)
+    for site in sites:
+        names = [site["name"], *site.get("alias", [])]
+        names = [n for n in names if len(n) >= 2 and n in plain]
+        if not names:
+            continue
+        for c in re.split(r"[，。；！？\n]", plain):
+            if any(n in c for n in names):
+                for y in re.findall(r"(?<!\d)(\d{4})年", c):
+                    related = [v for v in clauses if any(n in v for n in names) and re.search(r"\d{4}年",v)]
+                    if related and not any(y in v for v in related):
+                        errors.add(y)
+    return sorted(errors)
+
+
+def check_citations(answer, observations, sites):
+    """A number must be present in the cited tool results, not just any prior result."""
+    refs = {int(i) for i in re.findall(r"\[(\d+)\]", answer)}
+    linked = {i for ids, _ in observations for i in ids}
+    if not refs or not refs <= linked:
+        return False
+    def supported(text, ids):
+        docs = [doc for keys, doc in observations if ids.intersection(keys)]
+        return not audit(text, "\n".join(docs), sites)
+    if not supported(answer, refs):
+        return False
+    for line in answer.splitlines():
+        for claim in re.split(r"(?<=[。！？；])(?!\[)", line):
+            ids = {int(i) for i in re.findall(r"\[(\d+)\]",claim)}
+            if ids and not supported(claim, ids):
+                return False
+    return True
 
 
 SKILLS = {
@@ -381,7 +418,7 @@ def stream_agent(kb, messages, api_key, base_url, model="deepseek-chat", cancell
             answer = (msg.get("content") or "").strip()
             refs = [int(i) for i in re.findall(r"\[(\d+)\]", answer)]
             if (not evidence or not refs or min(refs) < 1 or max(refs) > len(sources)
-                    or choice.get("finish_reason") == "length" or audit(answer, "\n".join(evidence))):
+                    or choice.get("finish_reason") == "length" or not check_citations(answer, evidence, kb.sites)):
                 raise ValueError("缺少可核对的证据或数字")
             yield "meta", {"intent": "agent", "sources": sources, "engine": model + " · 工具查询",
                            "map": map_data, "trace": trace, "skills": sorted(skills)}
@@ -416,7 +453,7 @@ def stream_agent(kb, messages, api_key, base_url, model="deepseek-chat", cancell
                     ids.append(sources.index(link) + 1)
                 observation = {"资料": data, "来源编号": ids}
                 if ids and "error" not in data:
-                    evidence.append(json.dumps(data, ensure_ascii=False))
+                    evidence.append((ids, json.dumps(data, ensure_ascii=False)))
                 trace.append(_label(fn) + (" · 未命中" if "error" in data else " · 已查询"))
             history.append({"role": "tool", "tool_call_id": call["id"],
                             "content": json.dumps(observation, ensure_ascii=False)})

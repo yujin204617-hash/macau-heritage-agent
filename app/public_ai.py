@@ -53,15 +53,15 @@ def quota(uid, reserve=False):
 
 
 def explain(kb, body, uid, cancelled):
-    msgs = [m for m in body["messages"][-10:] if isinstance(m, dict)
+    msgs = [{"role": m["role"], "content": m["content"][:3000]} for m in body["messages"][-10:] if isinstance(m, dict)
             and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)]
     if not msgs or msgs[-1]["role"] != "user":
         return
-    question = guide.resolve(kb, msgs, body.get("itinerary")).strip()
+    question, local = guide.prepare(kb, msgs, body.get("itinerary"))
     if not question or len(question) > 600:
         yield _sse("notice", {"message": "深度讲解限 600 字，本次使用知识库，不扣次数。"})
         return
-    result = llm.offline_answer(kb, question)
+    result = local or llm.offline_answer(kb, question)
     if result["intent"] in {"unknown", "greeting", "route", "navigate", "clarify", "hours", "crowd", "faq", "capability"} or not result.get("sources"):
         yield _sse("notice", {"message": "本次由知识库直接处理，不扣 DeepSeek 次数。"})
         return
@@ -84,7 +84,7 @@ def explain(kb, body, uid, cancelled):
     try:
         choice = agent._post_json("https://api.deepseek.com/chat/completions", payload, KEY, timeout=24)["choices"][0]
         answer = choice["message"]["content"].strip()
-        if not answer or choice.get("finish_reason") != "stop" or agent.audit(answer, evidence):
+        if not answer or choice.get("finish_reason") != "stop" or agent.audit(answer, evidence, kb.sites):
             raise ValueError("unverified")
     except Exception:
         yield _sse("notice", {"message": "DeepSeek 请求未完成或校验未通过。本次已计入额度，以下为知识库回答。"})

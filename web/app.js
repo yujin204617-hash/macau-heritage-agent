@@ -327,10 +327,15 @@ async function send(text) {
     meta.appendChild(tag);
     if (d.plan) {
       state.itinerary = d.plan.memory || null;
+      renderRoute(d.plan);
       const button = document.createElement("button");
       button.className = "src-btn";
       button.textContent = "查看行程与打印";
-      button.onclick = () => { renderRoute(d.plan); switchView("route"); };
+      button.onclick = () => {
+        state.itinerary = d.plan.memory || null;
+        renderRoute(d.plan);
+        switchView("route");
+      };
       meta.appendChild(button);
     }
     if (d.trace?.length) {
@@ -937,6 +942,7 @@ async function genRoute() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(state.route),
   }).then((r) => r.json());
+  state.itinerary = plan.memory || null;
   renderRoute(plan);
 }
 
@@ -975,11 +981,38 @@ function renderRoute(plan) {
       </div>
       <button class="print" onclick="window.print()">打印行程</button>
     </div>
+    <div id="tripEdits" class="followups"></div>
     ${days}
     <div class="route-tips">
       <h4>出发前请记住</h4>
       <ul>${plan.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
     </div>`;
+  if (plan.memory) {
+    const edits = $("#tripEdits");
+    const action = (label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = label;
+      b.onclick = fn;
+      edits.appendChild(b);
+    };
+    action("调整时间或加站", () => {
+      switchView("chat");
+      $("#input").focus();
+      $("#input").placeholder = "例如：改成一个半小时，再加玫瑰堂";
+    });
+    const stops = plan.days[0].blocks.filter(b => b.type === "site");
+    if (stops.length > 1) {
+      for (const stop of stops) {
+        action("去掉" + stop.title, () => {
+          if (state.busy) return;
+          switchView("chat");
+          send("去掉" + stop.title);
+        });
+      }
+    }
+  }
 }
 
 /* ───────────────────────── 议题 ───────────────────────── */
@@ -1068,6 +1101,8 @@ function bindEvents() {
   $("#newChat").onclick = () => {
     state.pending?.abort();
     state.itinerary = null;
+    $("#routeResult").replaceChildren();
+    applyLangHint();
     $("#messages").innerHTML = "";
     const w = $("#welcome");
     if (w) w.style.display = "";

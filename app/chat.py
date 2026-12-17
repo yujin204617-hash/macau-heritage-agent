@@ -50,9 +50,10 @@ def stream(kb, body, cfg, cancelled=None):
     online = key and body.get("mode") != "offline"
     lang = (body.get("lang") or "zh").lower()
     raw = messages[-1]["content"].strip()
-    query = guide.resolve(kb, messages, body.get("itinerary")) if lang == "zh" else raw
+    query, local = guide.prepare(kb, messages, body.get("itinerary")) if lang == "zh" else (raw, None)
     trace = ["沿用上文地点或时间"] if query != raw else []
-    local = guide.direct(kb, query) if lang == "zh" else None
+    if local and local.get("plan", {}).get("memory"):
+        trace.append("已检查站点顺序、排除地点、时长与跨日冲突")
     if lang == "zh" and not local and llm.detect_intent(query) == "route":
         local = llm.offline_answer(kb, query)
     if online and lang == "zh" and not local and not llm._is_overview(query):
