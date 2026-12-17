@@ -116,7 +116,6 @@ function localizeEngine(s) {
   if ((state.settings.lang || "zh") === "zh") {
     if (s.indexOf("本地知识库") === 0) return "知识库";
     if (s.indexOf("检索 +") === 0) return "模型 + 资料";
-    if (s.indexOf("DeepSeek") === 0) return "模型 + 工具";
     return s;
   }
   const map = [
@@ -169,6 +168,7 @@ function switchView(name) {
 /* ───────────────────────── 初始化 ───────────────────────── */
 async function init() {
   loadSettings();
+  refreshQuota();
   bindEvents();
   const langSel = $("#langSel");
   if (langSel) langSel.value = state.settings.lang || "zh";
@@ -184,7 +184,29 @@ async function init() {
   }
 }
 
+function paintQuota(info) {
+  state.quota = info;
+  clearTimeout(state.quotaTimer);
+  const delay = info?.reset * 1000 - Date.now();
+  if (delay > 0 && delay < 90000000) state.quotaTimer = setTimeout(refreshQuota, delay + 1000);
+  const zh = (state.settings.lang || "zh") === "zh";
+  const input = $("#aiEnabled");
+  $("#aiChoice").hidden = !zh || !info?.enabled;
+  input.disabled = !zh || !info?.enabled || info.full || info.remaining <= 0;
+  if (input.disabled) input.checked = false;
+  $("#aiQuota").textContent = info?.full ? "今日全站额度已用完 · 仍可查资料"
+    : info?.remaining ? `今日剩 ${info.remaining}/${info.limit} 次 · 请求计次` : "今日已用完 · 零点重置";
+}
+
+async function refreshQuota() {
+  try {
+    const r = await fetch("/api/quota", {cache: "no-store"});
+    if (r.ok && !state.busy) paintQuota(await r.json());
+  } catch { /* 知识库仍然可用 */ }
+}
+
 function applyLangHint() {
+  paintQuota(state.quota);
   const lang = state.settings.lang || "zh";
   applyI18n();
   const input = $("#input");
@@ -358,6 +380,7 @@ async function send(text) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         messages: history.slice(-10),
+        deepseek: $("#aiEnabled").checked,
         itinerary: state.itinerary,
         lang: state.settings.lang || "zh",
       }),
@@ -385,6 +408,7 @@ async function send(text) {
         try { data = JSON.parse(dataLine.slice(5).trim()); } catch (e) { continue; }
 
         if (type === "error") acc = data.message;
+        else if (type === "quota") paintQuota(data);
         else if (type === "meta") onMeta(data);
         else if (type === "delta") {
           acc += data.text || "";
@@ -416,6 +440,7 @@ async function send(text) {
   bubble.innerHTML = renderMarkdown(acc || "（没有收到回答）", sources);
   bubble.dataset.raw = acc;
   state.busy = false;
+  if (state.quota?.enabled) refreshQuota();
   state.pending = null;
   $("#send").textContent = "↑";
   $("#send").title = "发送";
@@ -1123,4 +1148,5 @@ function bindEvents() {
   });
 }
 
+window.addEventListener("focus", refreshQuota);
 init();

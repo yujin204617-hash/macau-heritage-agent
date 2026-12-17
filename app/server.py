@@ -34,6 +34,8 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from .chat import stream
+from . import public_ai
+from starlette.concurrency import run_in_threadpool
 from .kb import KnowledgeBase
 from .planner import THEMES, build_route
 
@@ -147,10 +149,28 @@ def _stream(body, cancelled=None):
     return stream(kb, public, {"api_key": "", "base_url": "", "model": ""}, cancelled)
 
 
-async def events(body):
+async def quota(request):
+    uid = public_ai.visitor(request)
+    info, _ = await run_in_threadpool(public_ai.quota, uid)
+    response = JSONResponse(info, headers={"Cache-Control": "private, no-store"})
+    response.set_cookie(public_ai.COOKIE, uid, max_age=86400 * 30, secure=True,
+                        httponly=True, samesite="lax", path="/")
+    return response
+
+
+def public_events(body, uid, cancelled):
+    if body.get("deepseek") is True and body.get("lang", "zh") == "zh":
+        for event in public_ai.explain(kb, body, uid, cancelled):
+            yield event
+            if event.startswith("event: done"):
+                return
+    yield from _stream(body, cancelled)
+
+
+async def events(body, uid):
     cancelled = Event()
     try:
-        async for event in iterate_in_threadpool(_stream(body, cancelled)):
+        async for event in iterate_in_threadpool(public_events(body, uid, cancelled)):
             yield event
     finally:
         cancelled.set()
@@ -173,8 +193,13 @@ async def chat(request):
         return JSONResponse({"error": "invalid request"}, status_code=400)
     if not isinstance(body, dict) or not isinstance(body.get("messages"), list):
         return JSONResponse({"error": "missing messages"}, status_code=400)
+    if body.get("lang") not in (None, "zh", "pt", "en"):
+        return JSONResponse({"error": "invalid language"}, status_code=400)
+    uid = public_ai.visitor(request)
+    if uid != request.cookies.get(public_ai.COOKIE):
+        body["deepseek"] = False
     return StreamingResponse(
-        events(body),
+        events(body, uid),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -197,6 +222,7 @@ def create_app() -> Starlette:
     routes = [
         Route("/", index),
         Route("/api/health", health),
+        Route("/api/quota", quota),
         Route("/api/kb", kb_stats),
         Route("/api/sites", sites),
         Route("/api/food", food),

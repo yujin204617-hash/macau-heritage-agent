@@ -123,6 +123,10 @@
       </div>
 
       <div class="composer-wrap">
+        <label id="aiChoice" hidden>
+          <input type="checkbox" id="aiEnabled"> DeepSeek 深度讲解
+          <span id="aiQuota"></span>
+        </label>
         <form class="composer" id="composer">
           <textarea id="input" rows="1" placeholder="问点什么……比如：大三巴为什么刻着汉字？" autocomplete="off"></textarea>
           <button type="submit" class="send" id="send" title="发送">↑</button>
@@ -296,7 +300,7 @@
   <div class="modal settings-modal">
     <button class="icon-btn modal-close" id="closeSettings">✕</button>
     <h2>地图与分享</h2>
-    <p>公开体验版使用项目知识库回答。对话将发送到服务器处理，请勿输入个人信息。</p>
+    <p>默认使用知识库。勾选深度讲解后，符合条件的中文问题和相关资料会发给 DeepSeek。每浏览器每天 5 次，全站 100 次，澳门时间零点重置。发起模型请求即计次。请勿输入个人信息。</p>
     <a href="/share.png" target="_blank" rel="noopener">打开分享二维码</a>
     <label>地图底图
       <select id="cfgMap">
