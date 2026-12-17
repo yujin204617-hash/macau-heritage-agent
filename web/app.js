@@ -201,7 +201,9 @@ function paintQuota(info) {
 async function refreshQuota() {
   try {
     const r = await fetch("/api/quota", {cache: "no-store"});
-    if (r.ok && !state.busy) paintQuota(await r.json());
+    if (!r.ok) return;
+    const info = await r.json();
+    if (!state.busy || !state.quota) paintQuota(info);
   } catch { /* 知识库仍然可用 */ }
 }
 
@@ -445,7 +447,7 @@ async function send(text) {
   bubble.innerHTML = renderMarkdown(acc || "（没有收到回答）", sources);
   bubble.dataset.raw = acc;
   state.busy = false;
-  if (state.quota?.enabled) refreshQuota();
+  refreshQuota();
   state.pending = null;
   $("#send").textContent = "↑";
   $("#send").title = "发送";
